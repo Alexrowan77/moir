@@ -307,3 +307,33 @@ requested 2 ms interval was physically achieved.
 
 **Expected result** — all ten action types run correctly, nesting is safe, and simultaneous
 gestures either happen or are reported as failed.
+
+---
+
+## Stage 10: profiles, import and export
+
+**Delivered**
+
+* `ProfileRepository`: create, rename, duplicate, delete, activate, export one profile as JSON,
+  export the whole configuration as JSON, import a profile, import a configuration.
+* `ProfileManagerActivity`: profile list with trigger, target and macro counts, the active profile
+  marked, activation and the per-profile actions.
+* Import validation runs before anything is activated and reports every problem it found:
+  negative delays, intervals below 2 ms, gesture durations below 1 ms, invalid or out-of-range
+  coordinates, invalid opacity or size, missing target ids, missing macro ids, circular macro
+  calls, unsupported nesting depth, excessive repeat counts and duplicate ids.
+  An interval below 2 ms is reported as invalid rather than being changed.
+* Main screen *Import Configuration* and *Export Configuration* through the system file picker.
+  The exported configuration deliberately leaves the execution history out.
+
+**Test**
+
+1. *Manage Profiles* → *New Profile*, add triggers and targets, then export it.
+2. Edit the exported file and set a `intervalMs` to `1`. Import it: the import is rejected and the
+   dialog names the field and the 2 ms minimum.
+3. Restore the file and import it again: it appears in the list and can be activated.
+   Overlays switch to the imported layout immediately.
+4. *Export Configuration*, delete a profile, then *Import Configuration* to get it back.
+
+**Expected result** — layouts, targets, macros and settings move between devices as JSON, and no
+invalid configuration can be activated.

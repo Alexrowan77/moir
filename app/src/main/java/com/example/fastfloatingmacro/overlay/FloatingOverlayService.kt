@@ -144,10 +144,14 @@ class FloatingOverlayService :
     }
 
     private fun applyConfig(app: AppConfig) {
-        overlayManager.performanceMode = app.settings.performanceMode
-        overlayManager.showTouchFeedback = app.settings.showTouchFeedback
+        val profile = app.activeProfile
+        // A profile carries its own presentation settings, so either source can turn them on.
+        overlayManager.performanceMode =
+            app.settings.performanceMode || profile?.performanceMode == true
+        overlayManager.showTouchFeedback =
+            app.settings.showTouchFeedback && profile?.showTouchFeedback != false
         overlayManager.editMode = app.settings.editMode
-        val profile = app.activeProfile ?: return
+        if (profile == null) return
         overlayManager.syncTriggers(profile)
         overlayManager.syncTargets(profile)
         engine.updateCache(profile, app.settings)

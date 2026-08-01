@@ -3,11 +3,13 @@ package com.example.fastfloatingmacro
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.CompoundButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -18,20 +20,34 @@ import com.example.fastfloatingmacro.databinding.ActivityMainBinding
 import com.example.fastfloatingmacro.model.AppSettings
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
 import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.repository.ProfileRepository
 import com.example.fastfloatingmacro.ui.MacroManagerActivity
+import com.example.fastfloatingmacro.ui.ProfileManagerActivity
 import com.example.fastfloatingmacro.ui.TimingReportActivity
 import com.example.fastfloatingmacro.ui.TriggerManagerActivity
 import com.example.fastfloatingmacro.utility.PermissionUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val repository by lazy { ConfigRepository.get(this) }
 
+    private val profileRepository by lazy { ProfileRepository.get(this) }
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { refreshStatus() }
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { importConfiguration(it) } }
+
+    private val exportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let { exportConfiguration(it) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +72,15 @@ class MainActivity : AppCompatActivity() {
         binding.buttonManageTriggers.setOnClickListener {
             startActivity(Intent(this, TriggerManagerActivity::class.java))
         }
+        binding.buttonManageProfiles.setOnClickListener {
+            startActivity(Intent(this, ProfileManagerActivity::class.java))
+        }
+        binding.buttonImportConfiguration.setOnClickListener {
+            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+        }
+        binding.buttonExportConfiguration.setOnClickListener {
+            exportLauncher.launch("fast_floating_macro_configuration.json")
+        }
         binding.buttonTimingReport.setOnClickListener {
             startActivity(Intent(this, TimingReportActivity::class.java))
         }
@@ -69,9 +94,12 @@ class MainActivity : AppCompatActivity() {
         binding.buttonUnlockAll.setOnClickListener { setAllTriggersLocked(false) }
         binding.switchEditMode.bindSetting { settings, checked -> settings.copy(editMode = checked) }
         binding.switchPerformanceMode.bindSetting { settings, checked ->
+            // Kept on the profile as well, because a profile carries its own presentation.
+            repository.updateActiveProfile { it.copy(performanceMode = checked) }
             settings.copy(performanceMode = checked)
         }
         binding.switchTouchFeedback.bindSetting { settings, checked ->
+            repository.updateActiveProfile { it.copy(showTouchFeedback = checked) }
             settings.copy(showTouchFeedback = checked)
         }
         binding.switchHighPrecision.bindSetting { settings, checked ->
@@ -226,6 +254,43 @@ class MainActivity : AppCompatActivity() {
         view.setTextColor(
             ContextCompat.getColor(this, if (ok) R.color.status_ok else R.color.status_bad)
         )
+    }
+
+    private fun exportConfiguration(uri: Uri) {
+        val json = profileRepository.exportConfiguration()
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openOutputStream(uri)?.use { it.write(json.encodeToByteArray()) }
+                        ?: error("Cannot open the selected file")
+                }.isSuccess
+            }
+            toast(getString(if (ok) R.string.toast_exported else R.string.toast_export_failed))
+        }
+    }
+
+    private fun importConfiguration(uri: Uri) {
+        lifecycleScope.launch {
+            val json = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                }.getOrNull()
+            }
+            if (json == null) {
+                toast(getString(R.string.toast_import_read_failed))
+                return@launch
+            }
+            when (val result = profileRepository.importConfiguration(json)) {
+                is ProfileRepository.ImportResult.Success ->
+                    toast(getString(R.string.toast_imported, result.profileNames.joinToString()))
+
+                is ProfileRepository.ImportResult.Invalid -> AlertDialog.Builder(this@MainActivity)
+                    .setTitle(R.string.title_import_rejected)
+                    .setMessage(result.problems.joinToString("\n"))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
     }
 
     private fun toast(message: String) {

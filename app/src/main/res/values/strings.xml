@@ -310,5 +310,21 @@
     <string name="toast_exported">Exported.</string>
     <string name="toast_export_failed">Export failed.</string>
 
+    <string name="title_profile_manager">Manage profiles</string>
+    <string name="action_manage_profiles">Manage Profiles</string>
+    <string name="action_new_profile">New Profile</string>
+    <string name="action_import_profile">Import Profile</string>
+    <string name="action_export_profile">Export Profile</string>
+    <string name="action_activate">Activate</string>
+    <string name="action_import_configuration">Import Configuration</string>
+    <string name="action_export_configuration">Export Configuration</string>
+    <string name="default_profile_name">New profile</string>
+    <string name="empty_profile_list">No profiles yet. Use New Profile.</string>
+    <string name="item_profile_active_name">%1$s (active)</string>
+    <string name="item_profile_summary">%1$d triggers, %2$d targets, %3$d macros, performance mode %4$s</string>
+    <string name="title_import_rejected">Import rejected</string>
+    <string name="toast_imported">Imported: %1$s</string>
+    <string name="toast_import_read_failed">The selected file could not be read.</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>
