@@ -295,6 +295,50 @@ class ConfigRepository private constructor(context: Context) {
         profile.copy(macros = macros)
     }
 
+    fun createMacro(name: String): MacroConfig {
+        val now = TimeUtils.nowWallClockMillis()
+        val macro = MacroConfig(name = name, createdAt = now, updatedAt = now)
+        upsertMacro(macro)
+        return macro
+    }
+
+    fun duplicateMacro(macroId: String): MacroConfig? {
+        val source = activeProfile()?.macro(macroId) ?: return null
+        val now = TimeUtils.nowWallClockMillis()
+        val copy = source.copy(
+            id = java.util.UUID.randomUUID().toString(),
+            name = source.name + " copy",
+            createdAt = now,
+            updatedAt = now
+        )
+        upsertMacro(copy)
+        return copy
+    }
+
+    fun assignMacroToTrigger(macroId: String, triggerId: String): AppConfig =
+        updateActiveProfile { profile ->
+            profile.copy(
+                triggers = profile.triggers.map {
+                    if (it.id == triggerId) {
+                        it.copy(
+                            macroId = macroId,
+                            behaviour = com.example.fastfloatingmacro.model.TriggerBehaviour.RUN_MACRO
+                        )
+                    } else {
+                        it
+                    }
+                }
+            )
+        }
+
+    fun unassignMacroFromTriggers(macroId: String): AppConfig = updateActiveProfile { profile ->
+        profile.copy(
+            triggers = profile.triggers.map {
+                if (it.macroId == macroId) it.copy(macroId = null) else it
+            }
+        )
+    }
+
     fun deleteMacro(macroId: String): AppConfig = updateActiveProfile { profile ->
         profile.copy(
             macros = profile.macros.filterNot { it.id == macroId },

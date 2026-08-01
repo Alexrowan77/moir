@@ -162,3 +162,44 @@ window, editable from both the overlay and the manager list.
 
 **Expected result** — a working queue that runs tap, long press, double tap and repeated tap
 sequences at a requested 2 ms interval and reports the real measured timing.
+
+---
+
+## Stage 6: macro manager and macro editor
+
+**Delivered**
+
+* `MacroValidator`: one validator used by the editor, by the manager list and later by import.
+  It rejects negative delays, intervals below 2 ms, gesture durations below 1 ms, invalid or
+  missing targets, missing macros, circular macro calls, nesting deeper than five levels and
+  excessive counts. A 1 ms interval is reported as invalid, never rewritten.
+* `MacroManagerActivity`: create, rename, duplicate, enable or disable, assign to a trigger,
+  unassign, test and delete macros, each row showing its validation error count.
+* `MacroEditorActivity`: ordered RecyclerView of actions showing number, type, label, target or
+  coordinates, delay before, duration, interval, delay after, enabled state and validation
+  warnings. Add, edit, delete, duplicate, enable, disable, move up, move down, drag to reorder,
+  copy, paste, multi-select, wrap a selection into a repeat block, unwrap a block, undo,
+  test one action, test the macro, run from the selected action, stop, and validate before saving.
+* `ActionEditorDialog`: one dialog covering all ten action types with the interval presets
+  2, 5, 10, 20, 50, 100, 250, 500 and 1000 ms and the Android timing warning next to every
+  interval field.
+* Macro settings dialog: initial delay, default interval, default tap duration, delay after each
+  loop, repeat count, repeat forever with a confirmation, maximum runtime, maximum loop count,
+  retry count and interval, stop on failure, timing mode, late action behaviour, trigger mode and
+  High Precision Timing with its CPU warning.
+* Manual recording: tap your target markers in order inside the editor and the elapsed times
+  become the delays. No other application's raw touch input is monitored.
+
+**Test**
+
+1. *Manage Macros* → *New Macro*, name it, then add a tap on marker 1, a wait of 2 ms and a
+   repeated tap of 50 taps at 2 ms.
+2. Set *Default interval* to `1` in macro settings: it is refused with the minimum of 2 ms.
+3. Select two actions, tap *Repeat Block*: they collapse into one block set to two loops.
+   Open the block and tap *Unwrap* to get them back.
+4. Tap *Validate* with an action that points at a deleted marker: the row shows the error and
+   saving is blocked.
+5. Assign the macro to a trigger from the manager, then press that trigger on the overlay.
+
+**Expected result** — macros can be built, validated, reordered, tested and assigned entirely
+from the UI, and an invalid macro cannot be saved.

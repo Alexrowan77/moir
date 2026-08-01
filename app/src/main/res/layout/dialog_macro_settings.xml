@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_initial_delay" />
+
+        <EditText
+            android:id="@+id/inputInitialDelay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_default_interval" />
+
+        <EditText
+            android:id="@+id/inputDefaultInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <LinearLayout
+            android:id="@+id/containerIntervalPresets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <LinearLayout
+            android:id="@+id/containerIntervalPresetsSecondRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <TextView
+            style="@style/EditorHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/warning_interval_reality" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_default_tap_duration" />
+
+        <EditText
+            android:id="@+id/inputDefaultTapDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_delay_after_loop" />
+
+        <EditText
+            android:id="@+id/inputLoopDelay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_repeat_count" />
+
+        <EditText
+            android:id="@+id/inputRepeatCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchRepeatForever"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_repeat_forever" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_max_runtime" />
+
+        <EditText
+            android:id="@+id/inputMaxRuntime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_max_loop_count" />
+
+        <EditText
+            android:id="@+id/inputMaxLoopCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_retry_count" />
+
+        <EditText
+            android:id="@+id/inputRetryCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_retry_interval" />
+
+        <EditText
+            android:id="@+id/inputRetryInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchStopOnFailure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_stop_on_failure" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_macro_enabled" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchHighPrecision"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_high_precision" />
+
+        <TextView
+            style="@style/EditorHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/warning_high_precision" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_timing_mode" />
+
+        <Spinner
+            android:id="@+id/spinnerTimingMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:entries="@array/macro_timing_modes" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_late_behaviour" />
+
+        <Spinner
+            android:id="@+id/spinnerLateBehaviour"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:entries="@array/late_action_behaviours" />
+
+        <TextView
+            style="@style/EditorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/field_trigger_mode" />
+
+        <Spinner
+            android:id="@+id/spinnerTriggerMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:entries="@array/macro_trigger_modes" />
+    </LinearLayout>
+</ScrollView>

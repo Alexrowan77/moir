@@ -38,6 +38,16 @@
             android:exported="false"
             android:parentActivityName=".ui.TriggerManagerActivity" />
 
+        <activity
+            android:name=".ui.MacroManagerActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.MacroEditorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MacroManagerActivity" />
+
         <service
             android:name=".overlay.FloatingOverlayService"
             android:exported="false"

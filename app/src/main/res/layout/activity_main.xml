@@ -154,6 +154,12 @@
                 android:text="@string/action_unlock_all" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/buttonManageMacros"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/action_manage_macros" />
+
         <TextView
             style="@style/SectionHeader"
             android:layout_width="match_parent"
