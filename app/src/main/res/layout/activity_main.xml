@@ -202,6 +202,66 @@
             style="@style/SectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="@string/section_settings" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchPerformanceMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_performance_mode" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchTouchFeedback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_touch_feedback" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchHighPrecision"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_high_precision" />
+
+        <TextView
+            style="@style/EditorHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/warning_high_precision" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchShowController"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_show_controller" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchStartOnBoot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_start_on_boot" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchStopOnScreenOff"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_stop_on_screen_off" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchStopOnLock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_stop_on_lock" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchHistory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/switch_history" />
+
+        <TextView
+            style="@style/SectionHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:text="@string/section_controls" />
 
         <Button

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
+import android.widget.CompoundButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import com.example.fastfloatingmacro.accessibility.AccessibilityUtils
 import com.example.fastfloatingmacro.databinding.ActivityMainBinding
+import com.example.fastfloatingmacro.model.AppSettings
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
 import com.example.fastfloatingmacro.repository.ConfigRepository
 import com.example.fastfloatingmacro.ui.MacroManagerActivity
@@ -61,9 +63,30 @@ class MainActivity : AppCompatActivity() {
         binding.buttonHideTargets.setOnClickListener { repository.setAllTargetsVisible(false) }
         binding.buttonLockAll.setOnClickListener { setAllTriggersLocked(true) }
         binding.buttonUnlockAll.setOnClickListener { setAllTriggersLocked(false) }
-        binding.switchEditMode.setOnCheckedChangeListener { view, checked ->
-            if (!view.isPressed) return@setOnCheckedChangeListener
-            repository.updateSettings { it.copy(editMode = checked) }
+        binding.switchEditMode.bindSetting { settings, checked -> settings.copy(editMode = checked) }
+        binding.switchPerformanceMode.bindSetting { settings, checked ->
+            settings.copy(performanceMode = checked)
+        }
+        binding.switchTouchFeedback.bindSetting { settings, checked ->
+            settings.copy(showTouchFeedback = checked)
+        }
+        binding.switchHighPrecision.bindSetting { settings, checked ->
+            settings.copy(highPrecisionTiming = checked)
+        }
+        binding.switchShowController.bindSetting { settings, checked ->
+            settings.copy(showController = checked)
+        }
+        binding.switchStartOnBoot.bindSetting { settings, checked ->
+            settings.copy(startOnBoot = checked)
+        }
+        binding.switchStopOnScreenOff.bindSetting { settings, checked ->
+            settings.copy(stopOnScreenOff = checked)
+        }
+        binding.switchStopOnLock.bindSetting { settings, checked ->
+            settings.copy(stopOnDeviceLock = checked)
+        }
+        binding.switchHistory.bindSetting { settings, checked ->
+            settings.copy(historyEnabled = checked)
         }
 
         lifecycleScope.launch {
@@ -84,9 +107,16 @@ class MainActivity : AppCompatActivity() {
                         R.string.label_target_count,
                         profile?.targets?.size ?: 0
                     )
-                    if (binding.switchEditMode.isChecked != config.settings.editMode) {
-                        binding.switchEditMode.isChecked = config.settings.editMode
-                    }
+                    val settings = config.settings
+                    binding.switchEditMode.applyState(settings.editMode)
+                    binding.switchPerformanceMode.applyState(settings.performanceMode)
+                    binding.switchTouchFeedback.applyState(settings.showTouchFeedback)
+                    binding.switchHighPrecision.applyState(settings.highPrecisionTiming)
+                    binding.switchShowController.applyState(settings.showController)
+                    binding.switchStartOnBoot.applyState(settings.startOnBoot)
+                    binding.switchStopOnScreenOff.applyState(settings.stopOnScreenOff)
+                    binding.switchStopOnLock.applyState(settings.stopOnDeviceLock)
+                    binding.switchHistory.applyState(settings.historyEnabled)
                 }
             }
         }
@@ -196,5 +226,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun CompoundButton.bindSetting(transform: (AppSettings, Boolean) -> AppSettings) {
+        setOnCheckedChangeListener { view, checked ->
+            if (!view.isPressed) return@setOnCheckedChangeListener
+            repository.updateSettings { settings -> transform(settings, checked) }
+        }
+    }
+
+    private fun CompoundButton.applyState(value: Boolean) {
+        if (isChecked != value) isChecked = value
     }
 }

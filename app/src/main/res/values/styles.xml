@@ -25,6 +25,16 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <style name="ControllerButton">
+        <item name="android:textSize">10sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:insetBottom">2dp</item>
+    </style>
+
     <style name="EditorHint">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">#FF555555</item>

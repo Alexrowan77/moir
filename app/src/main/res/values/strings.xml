@@ -244,5 +244,55 @@
     <string name="toast_no_targets_for_recording">Create target markers first.</string>
     <string name="toast_assigned">Assigned to trigger %1$d.</string>
 
+    <string name="controller_title">Macro controller</string>
+    <string name="controller_locked_symbol">L</string>
+    <string name="controller_unlocked_symbol">U</string>
+    <string name="controller_collapse_symbol">–</string>
+    <string name="controller_expand_symbol">+</string>
+    <string name="controller_close_symbol">X</string>
+    <string name="controller_resize_symbol">◢</string>
+    <string name="controller_start">Start</string>
+    <string name="controller_pause">Pause</string>
+    <string name="controller_resume">Resume</string>
+    <string name="controller_stop">Stop</string>
+    <string name="controller_stop_all">Stop All Macros</string>
+    <string name="controller_edit_mode">Edit mode</string>
+    <string name="controller_add_trigger">Add Trigger</string>
+    <string name="controller_add_target">Add Target</string>
+    <string name="controller_show_targets">Show Targets</string>
+    <string name="controller_hide_targets">Hide Targets</string>
+    <string name="controller_lock_all">Lock All</string>
+    <string name="controller_unlock_all">Unlock All</string>
+    <string name="controller_save_layout">Save Layout</string>
+    <string name="controller_capture">Capture Coordinates</string>
+    <string name="controller_status">%1$s\nMacro: %2$s\nAction %3$d of %4$d, loop %5$d\nElapsed %6$s</string>
+
+    <string name="capture_title">Coordinate capture</string>
+    <string name="capture_explanation">Tap where you want a target. This capture overlay receives the touch itself, so the touch is not passed to the application underneath. Finish capture before using that application again.</string>
+    <string name="capture_count">Captured targets: %1$d</string>
+    <string name="capture_undo">Undo Last</string>
+    <string name="capture_clear">Clear</string>
+    <string name="capture_preview">Preview</string>
+    <string name="capture_finish">Finish</string>
+
+    <string name="notification_action_pause">Pause</string>
+    <string name="notification_action_resume">Resume</string>
+
+    <string name="section_settings">Settings</string>
+    <string name="switch_performance_mode">Performance Mode (no vibration, minimal UI updates)</string>
+    <string name="switch_touch_feedback">Show Touch Feedback</string>
+    <string name="switch_high_precision">High Precision Timing (more CPU and battery use)</string>
+    <string name="switch_show_controller">Show floating controller</string>
+    <string name="switch_start_on_boot">Start floating controls after reboot</string>
+    <string name="switch_stop_on_screen_off">Stop macros when the screen turns off</string>
+    <string name="switch_stop_on_lock">Stop macros when the device is locked</string>
+    <string name="switch_history">Keep execution history</string>
+
+    <string name="toast_layout_saved">Current layout saved.</string>
+    <string name="toast_no_macro_available">Create a macro first.</string>
+    <string name="toast_nothing_captured">Nothing captured yet.</string>
+    <string name="toast_capture_finished">Capture finished with %1$d targets.</string>
+    <string name="name_capture_preview">Capture preview</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>

@@ -203,3 +203,40 @@ sequences at a requested 2 ms interval and reports the real measured timing.
 
 **Expected result** — macros can be built, validated, reordered, tested and assigned entirely
 from the UI, and an invalid macro cannot be saved.
+
+---
+
+## Stage 7: execution control
+
+**Delivered**
+
+* Trigger modes wired end to end: run once, fixed repeat, hold to run (release requests an
+  immediate stop), toggle, start / pause / resume, and infinite repeat with a confirmation.
+* `FloatingControllerView`: movable, resizable, lockable, collapsible, opacity adjustable panel
+  with Start, Pause / Resume, Stop, the current macro name, action number, loop number, elapsed
+  time and status, plus the edit controls (edit mode, add trigger, add target, show or hide all
+  targets, lock or unlock all, save current layout, coordinate capture, stop all macros, close).
+* `CoordinateCaptureView`: temporary full-screen capture overlay with add, undo last, clear,
+  preview sequence and finish. Its own text states that a touch it consumes is not passed to the
+  application underneath.
+* Notification controls: *Stop macros*, *Pause* / *Resume* and *Stop overlays*.
+* Optional automatic stopping when the screen turns off or the device is locked, and an optional
+  boot receiver that only starts the overlays when the user asked for it and the overlay
+  permission is still granted.
+* Main screen settings: Performance Mode, Show Touch Feedback, High Precision Timing with its CPU
+  warning, floating controller, start after reboot, stop on screen off, stop on lock, keep history.
+
+**Test**
+
+1. Set a trigger to *Hold to run* with a repeated-tap macro. Hold it: taps continue.
+   Release it: tapping stops immediately.
+2. Set another trigger to *Toggle*. One press starts, the next press stops.
+3. Set a third to *Start, pause and resume*: press to start, press to pause (the notification
+   action changes to *Resume*), press again to continue.
+4. Pull down the notification during a run and use *Pause*, then *Stop macros*.
+5. Turn the screen off during a run with *Stop macros when the screen turns off* on: the run stops.
+6. Drag the controller by its header, resize it with the corner handle, collapse it, lock it and
+   change its opacity. Restart the service: it comes back the same way.
+
+**Expected result** — every trigger mode behaves as described, and a run can always be paused or
+stopped from the app, the controller or the notification.

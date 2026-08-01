@@ -46,6 +46,7 @@ class FloatingTriggerView(context: Context) : View(context) {
             }
         }
     var performanceMode: Boolean = false
+    var showTouchFeedback: Boolean = true
     var editSelected: Boolean = false
         set(value) {
             if (field != value) {
@@ -130,7 +131,7 @@ class FloatingTriggerView(context: Context) : View(context) {
             if (trigger.locked) {
                 canvas.drawLine(bounds.left, bounds.top, bounds.right, bounds.bottom, editPaint)
             }
-        } else if (pressed && !performanceMode && trigger.visualPressFeedback) {
+        } else if (pressed && feedbackEnabled()) {
             canvas.drawRect(bounds, pressFeedbackPaint)
         }
     }
@@ -162,7 +163,7 @@ class FloatingTriggerView(context: Context) : View(context) {
                 } else {
                     pressed = true
                     listener?.onTriggerPressed(this, trigger, pressNanos)
-                    if (trigger.visualPressFeedback && !performanceMode) invalidate()
+                    if (feedbackEnabled()) invalidate()
                 }
                 return true
             }
@@ -198,7 +199,7 @@ class FloatingTriggerView(context: Context) : View(context) {
                 } else {
                     pressed = false
                     listener?.onTriggerReleased(this, trigger)
-                    if (trigger.visualPressFeedback && !performanceMode) invalidate()
+                    if (feedbackEnabled()) invalidate()
                 }
                 return true
             }
@@ -220,6 +221,9 @@ class FloatingTriggerView(context: Context) : View(context) {
     }
 
     private fun canDrag(): Boolean = editMode && !trigger.locked
+
+    private fun feedbackEnabled(): Boolean =
+        trigger.visualPressFeedback && showTouchFeedback && !performanceMode
 
     override fun onDetachedFromWindow() {
         handler.removeCallbacks(longPressRunnable)

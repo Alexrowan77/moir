@@ -40,6 +40,7 @@ class OverlayManager(
             field = value
             triggerViews.values.forEach { it.editMode = value }
             markerViews.values.forEach { it.editMode = value }
+            controllerView?.setEditMode(value)
             refreshMarkerTouchFlags()
         }
 
@@ -47,6 +48,12 @@ class OverlayManager(
         set(value) {
             field = value
             triggerViews.values.forEach { it.performanceMode = value }
+        }
+
+    var showTouchFeedback: Boolean = true
+        set(value) {
+            field = value
+            triggerViews.values.forEach { it.showTouchFeedback = value }
         }
 
     var selectedTriggerId: String? = null
@@ -76,6 +83,7 @@ class OverlayManager(
                 listener = triggerListener
                 editMode = this@OverlayManager.editMode
                 performanceMode = this@OverlayManager.performanceMode
+                showTouchFeedback = this@OverlayManager.showTouchFeedback
                 bind(trigger)
                 windowX = position.first
                 windowY = position.second
@@ -122,6 +130,8 @@ class OverlayManager(
         triggerViews.clear()
         markerViews.values.forEach { removeView(it) }
         markerViews.clear()
+        hideController()
+        hideCapture()
     }
 
     // ------------------------------------------------------------ target markers
@@ -211,6 +221,137 @@ class OverlayManager(
 
     fun removeMarkerView(targetId: String) {
         val view = markerViews.remove(targetId) ?: return
+        removeView(view)
+    }
+
+    // ---------------------------------------------------------------- controller
+
+    private var controllerView: FloatingControllerView? = null
+
+    val isControllerVisible: Boolean get() = controllerView != null
+
+    fun showController(profile: ProfileConfig, listener: FloatingControllerView.Listener) {
+        if (controllerView != null) {
+            applyControllerConfig(profile)
+            return
+        }
+        val view = FloatingControllerView(context)
+        view.listener = listener
+        val width = controllerWidth(profile)
+        val height = controllerHeight(profile)
+        val position = clampToScreen(profile.controllerX, profile.controllerY, width, height)
+        view.windowX = position.first
+        view.windowY = position.second
+        view.windowWidth = width
+        view.windowHeight = height
+        view.setLocked(profile.controllerLocked)
+        view.setCollapsed(profile.controllerCollapsed)
+        view.setOpacityProgress(profile.controllerOpacity)
+        view.setEditMode(editMode)
+        val params = overlayParams(width, height, position.first, position.second)
+        if (!addView(view, params)) return
+        controllerView = view
+    }
+
+    fun applyControllerConfig(profile: ProfileConfig) {
+        val view = controllerView ?: return
+        view.setLocked(profile.controllerLocked)
+        view.setCollapsed(profile.controllerCollapsed)
+        view.setOpacityProgress(profile.controllerOpacity)
+        view.setEditMode(editMode)
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val width = controllerWidth(profile)
+        val height = if (profile.controllerCollapsed) {
+            WindowManager.LayoutParams.WRAP_CONTENT
+        } else {
+            controllerHeight(profile)
+        }
+        val position = clampToScreen(
+            profile.controllerX,
+            profile.controllerY,
+            width,
+            if (height > 0) height else controllerHeight(profile)
+        )
+        if (params.width != width || params.height != height ||
+            params.x != position.first || params.y != position.second
+        ) {
+            params.width = width
+            params.height = height
+            params.x = position.first
+            params.y = position.second
+            view.windowX = position.first
+            view.windowY = position.second
+            view.windowWidth = width
+            if (height > 0) view.windowHeight = height
+            updateView(view, params)
+        }
+    }
+
+    fun moveController(x: Int, y: Int) {
+        val view = controllerView ?: return
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val height = if (params.height > 0) params.height else view.height
+        val clamped = clampToScreen(x, y, params.width, height)
+        if (params.x == clamped.first && params.y == clamped.second) return
+        params.x = clamped.first
+        params.y = clamped.second
+        view.windowX = clamped.first
+        view.windowY = clamped.second
+        updateView(view, params)
+    }
+
+    fun resizeController(width: Int, height: Int) {
+        val view = controllerView ?: return
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val minWidth = CoordinateUtils.dpToPx(context, CONTROLLER_MIN_WIDTH_DP)
+        val minHeight = CoordinateUtils.dpToPx(context, CONTROLLER_MIN_HEIGHT_DP)
+        val metrics = CoordinateUtils.screenMetrics(context)
+        params.width = width.coerceIn(minWidth, metrics.widthPx)
+        params.height = height.coerceIn(minHeight, metrics.heightPx)
+        view.windowWidth = params.width
+        view.windowHeight = params.height
+        updateView(view, params)
+    }
+
+    fun controllerView(): FloatingControllerView? = controllerView
+
+    fun hideController() {
+        val view = controllerView ?: return
+        controllerView = null
+        removeView(view)
+    }
+
+    private fun controllerWidth(profile: ProfileConfig): Int =
+        (CoordinateUtils.dpToPx(context, CONTROLLER_WIDTH_DP) * profile.controllerScale).toInt()
+            .coerceAtLeast(CoordinateUtils.dpToPx(context, CONTROLLER_MIN_WIDTH_DP))
+
+    private fun controllerHeight(profile: ProfileConfig): Int =
+        (CoordinateUtils.dpToPx(context, CONTROLLER_HEIGHT_DP) * profile.controllerScale).toInt()
+            .coerceAtLeast(CoordinateUtils.dpToPx(context, CONTROLLER_MIN_HEIGHT_DP))
+
+    // ------------------------------------------------------------ capture mode
+
+    private var captureView: CoordinateCaptureView? = null
+
+    val isCaptureVisible: Boolean get() = captureView != null
+
+    fun showCapture(listener: CoordinateCaptureView.Listener) {
+        if (captureView != null) return
+        val view = CoordinateCaptureView(context)
+        view.listener = listener
+        val metrics = CoordinateUtils.screenMetrics(context)
+        val params = overlayParams(metrics.widthPx, metrics.heightPx, 0, 0)
+        if (!addView(view, params)) return
+        captureView = view
+    }
+
+    fun updateCaptureCount(count: Int) {
+        captureView?.setCapturedCount(count)
+    }
+
+    fun hideCapture() {
+        val view = captureView ?: return
+        captureView = null
         removeView(view)
     }
 
@@ -332,5 +473,9 @@ class OverlayManager(
     companion object {
         private const val TAG = "OverlayManager"
         private const val MARKER_LABEL_WIDTH_DP = 96
+        private const val CONTROLLER_WIDTH_DP = 250
+        private const val CONTROLLER_HEIGHT_DP = 340
+        private const val CONTROLLER_MIN_WIDTH_DP = 150
+        private const val CONTROLLER_MIN_HEIGHT_DP = 60
     }
 }
