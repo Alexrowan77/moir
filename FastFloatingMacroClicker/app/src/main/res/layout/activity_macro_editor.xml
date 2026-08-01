@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <EditText
+        android:id="@+id/inputMacroName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Macro name" />
+
+    <TextView
+        android:id="@+id/textWarning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/macro_interval_warning"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp" />
+
+    <EditText
+        android:id="@+id/inputDefaultInterval"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Default interval ms (min 2)"
+        android:inputType="number" />
+
+    <EditText
+        android:id="@+id/inputInitialDelay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Initial delay ms"
+        android:inputType="number" />
+
+    <EditText
+        android:id="@+id/inputMaxRuntime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Maximum runtime ms"
+        android:inputType="number" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchHighPrecision"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="High Precision Timing (uses more CPU)" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchStopOnFailure"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Stop on failure" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp">
+
+        <LinearLayout
+            android:id="@+id/presetRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/buttonAddAction"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Add Action"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/buttonValidate"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Validate"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/buttonSaveMacro"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Save"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerActions"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1" />
+</LinearLayout>

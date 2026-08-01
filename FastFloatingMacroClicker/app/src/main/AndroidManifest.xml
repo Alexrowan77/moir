@@ -28,6 +28,43 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.TriggerListActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.TriggerEditorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.TriggerListActivity" />
+
+        <activity
+            android:name=".ui.MacroManagerActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.MacroEditorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MacroManagerActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.ProfileManagerActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.CoordinateCaptureActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.FastFloatingMacroClicker" />
+
+        <activity
+            android:name=".ui.ExecutionReportActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
         <service
             android:name=".overlay.FloatingOverlayService"
             android:exported="false"
@@ -57,5 +94,15 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>
