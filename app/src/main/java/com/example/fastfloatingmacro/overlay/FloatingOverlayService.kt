@@ -66,6 +66,7 @@ class FloatingOverlayService :
     private lateinit var engine: MacroExecutionEngine
 
     private var lastStatus = MacroExecutionStatus()
+    private var lastNotificationText: String? = null
     private val capturedTargetIds = ArrayList<String>()
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -94,12 +95,14 @@ class FloatingOverlayService :
             repository.load()
             repository.config.collect { applyConfig(it) }
         }
-        registerReceiver(
+        ContextCompat.registerReceiver(
+            this,
             screenReceiver,
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
-            }
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED
         )
         lifecycleScope.launch {
             engine.status.collect { status -> onExecutionStatus(status) }
@@ -198,7 +201,10 @@ class FloatingOverlayService :
 
             else -> getString(R.string.notification_text_idle)
         }
-        updateNotification(text)
+        if (text != lastNotificationText) {
+            lastNotificationText = text
+            updateNotification(text)
+        }
     }
 
     // ------------------------------------------------------- trigger callbacks

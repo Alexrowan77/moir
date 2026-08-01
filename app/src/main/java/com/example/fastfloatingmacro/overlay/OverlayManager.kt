@@ -156,7 +156,7 @@ class OverlayManager(
         val height = markerWindowHeight(target, sizePx)
         val x = (target.absoluteX - sizePx / 2f).toInt()
         val y = (target.absoluteY - sizePx / 2f).toInt()
-        val position = clampToScreen(x, y, width, height)
+        val position = clampMarkerWindow(x, y, sizePx)
         val touchable = editMode && !target.locked
         val existing = markerViews[target.id]
         if (existing == null) {
@@ -192,6 +192,18 @@ class OverlayManager(
         }
     }
 
+    /**
+     * A marker window is clamped by its click point, not by its whole window, so the coordinate
+     * label never pushes a target away from the edge of the screen.
+     */
+    private fun clampMarkerWindow(x: Int, y: Int, sizePx: Int): Pair<Int, Int> {
+        val metrics = CoordinateUtils.screenMetrics(context)
+        val half = sizePx / 2
+        val clampedX = CoordinateUtils.clamp(x, -half, metrics.widthPx - 1 - half)
+        val clampedY = CoordinateUtils.clamp(y, -half, metrics.heightPx - 1 - half)
+        return clampedX to clampedY
+    }
+
     private fun markerWindowWidth(target: TargetConfig, sizePx: Int): Int =
         if (target.showCoordinates) {
             maxOf(sizePx, CoordinateUtils.dpToPx(context, MARKER_LABEL_WIDTH_DP))
@@ -204,7 +216,7 @@ class OverlayManager(
 
     fun moveMarkerWindow(view: TargetMarkerView, x: Int, y: Int) {
         val params = view.layoutParams as? WindowManager.LayoutParams ?: return
-        val clamped = clampToScreen(x, y, params.width, params.height)
+        val clamped = clampMarkerWindow(x, y, view.markerSizePx)
         if (params.x == clamped.first && params.y == clamped.second) return
         params.x = clamped.first
         params.y = clamped.second

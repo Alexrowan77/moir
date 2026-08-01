@@ -475,9 +475,8 @@ class MacroExecutionEngine(
                         val late = scheduled &&
                             wakeNanos > plannedStartNanos + LATE_TOLERANCE_NANOS
                         current.currentActionLate = late
-                        if (late && !handleLateAction(current, frame, action, wakeNanos)) {
-                            // The late policy already advanced or stopped the execution.
-                        } else {
+                        val runNow = !late || handleLateAction(current, frame, action, wakeNanos)
+                        if (runNow) {
                             when (action) {
                                 is MacroAction.WaitAction ->
                                     executeWait(current, frame, action, wakeNanos)
@@ -853,10 +852,19 @@ class MacroExecutionEngine(
         )
     }
 
-    /** In performance mode progress is published at most every 250 ms. */
+    /**
+     * Progress is rate limited on purpose. A macro at a requested 2 ms interval would otherwise
+     * push hundreds of updates per second into the UI and the notification, which would cost more
+     * than the automation itself.
+     */
     private fun publishProgress(exec: Execution, frame: Frame) {
         val nowNanos = TimeUtils.nowNanos()
-        if (performanceMode && nowNanos - exec.lastPublishNanos < PROGRESS_INTERVAL_NANOS) return
+        val minimumGap = if (performanceMode) {
+            PERFORMANCE_PROGRESS_INTERVAL_NANOS
+        } else {
+            PROGRESS_INTERVAL_NANOS
+        }
+        if (exec.lastPublishNanos != 0L && nowNanos - exec.lastPublishNanos < minimumGap) return
         exec.lastPublishNanos = nowNanos
         statusState.value = statusState.value.copy(
             state = MacroExecutionState.RUNNING,
@@ -928,7 +936,8 @@ class MacroExecutionEngine(
 
     companion object {
         private const val TAG = "MacroExecutionEngine"
-        private const val PROGRESS_INTERVAL_NANOS = 250_000_000L
+        private const val PROGRESS_INTERVAL_NANOS = 100_000_000L
+        private const val PERFORMANCE_PROGRESS_INTERVAL_NANOS = 500_000_000L
         private const val LATE_TOLERANCE_NANOS = 1_000_000L
     }
 }

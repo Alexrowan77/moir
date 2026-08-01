@@ -27,7 +27,9 @@ class BootReceiver : BroadcastReceiver() {
                 if (config.settings.startOnBoot &&
                     PermissionUtils.hasOverlayPermission(appContext)
                 ) {
-                    FloatingOverlayService.start(appContext)
+                    // Android can still refuse a foreground service start after a reboot.
+                    runCatching { FloatingOverlayService.start(appContext) }
+                        .onFailure { Log.w(TAG, "Boot start refused by Android", it) }
                 } else {
                     Log.i(TAG, "Boot start is off or the overlay permission is missing")
                 }
