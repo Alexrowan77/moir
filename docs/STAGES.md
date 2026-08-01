@@ -33,3 +33,34 @@ own commit on this branch, so `git log --oneline` shows the same order as this d
 
 **Expected result** — a signed debug APK that installs on any Android 8.0+ device, shows correct
 permission state, and starts/stops a foreground service with a visible notification.
+
+---
+
+## Stage 2: movable floating trigger
+
+**Delivered**
+
+* Serializable model layer (`TriggerConfig`, `TargetConfig`, `MacroConfig`, `MacroAction`,
+  `ProfileConfig`, `AppConfig`, `ExecutionHistoryEntry`) and `MacroConstants`, the single home of
+  `MINIMUM_MACRO_INTERVAL_MS = 2L`, `DEFAULT_MACRO_INTERVAL_MS = 2L`, `MINIMUM_TAP_DURATION_MS = 1L`.
+* `ConfigRepository`: typed DataStore with kotlinx.serialization, an in-memory `StateFlow`
+  snapshot that execution reads from, and asynchronous persistence.
+* `FloatingTriggerView`: custom View, circle / square / rounded square, label, opacity, press
+  feedback. Raw `MotionEvent` coordinates, `scaledTouchSlop` to separate a tap from a drag,
+  edit-mode long press.
+* `OverlayManager`: one small `TYPE_APPLICATION_OVERLAY` window per trigger,
+  `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_LAYOUT_NO_LIMITS`, no full-screen overlay.
+* Main screen gains *Add Trigger*, *Lock All*, *Unlock All*, an edit-mode switch and a trigger count.
+
+**Test**
+
+1. Start the floating controls, then tap *Add Trigger*. A round button labelled `1` appears.
+2. With edit mode **off**, tap the button: a toast names the trigger and logcat prints the
+   press-to-handler latency (`adb logcat -s FloatingOverlayService`). The button does not move.
+3. Turn edit mode **on** and drag the button. It follows your finger; the position is saved once,
+   on release.
+4. Tap *Lock All*, then drag again. The locked button does not move and shows a diagonal line.
+5. Stop and restart the floating controls. The button reappears at its saved position.
+
+**Expected result** — one lightweight overlay window that distinguishes tap from drag, respects
+the lock state and persists its position after the drag ends rather than on every move event.

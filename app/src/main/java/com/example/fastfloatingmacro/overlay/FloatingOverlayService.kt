@@ -5,32 +5,60 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
+import android.os.CombinedVibration
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
 import com.example.fastfloatingmacro.MainActivity
 import com.example.fastfloatingmacro.R
+import com.example.fastfloatingmacro.model.AppConfig
+import com.example.fastfloatingmacro.model.TriggerConfig
+import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.utility.CoordinateUtils
+import com.example.fastfloatingmacro.utility.PermissionUtils
+import com.example.fastfloatingmacro.utility.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Foreground service that owns every floating overlay window and, from stage 5 on, the macro
  * execution engine. A persistent notification is always visible while it runs, so automation
  * can never happen without a visible indicator.
  */
-class FloatingOverlayService : LifecycleService() {
+class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener {
+
+    private lateinit var repository: ConfigRepository
+    private lateinit var overlayManager: OverlayManager
 
     override fun onCreate() {
         super.onCreate()
+        repository = ConfigRepository.get(this)
+        overlayManager = OverlayManager(this, repository, this)
         runningState.value = true
         startForegroundWithNotification(getString(R.string.notification_text_idle))
+        lifecycleScope.launch {
+            repository.load()
+            repository.config.collect { applyConfig(it) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (!PermissionUtils.hasOverlayPermission(this)) {
+            Log.w(TAG, "Overlay permission missing, stopping service")
+            stopSelfSafely()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_STOP_SERVICE -> {
                 stopSelfSafely()
@@ -43,21 +71,115 @@ class FloatingOverlayService : LifecycleService() {
         return START_STICKY
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val profile = repository.activeProfile() ?: return
+        overlayManager.onScreenGeometryChanged(profile)
+    }
+
     override fun onDestroy() {
         runningState.value = false
+        overlayManager.removeAll()
         super.onDestroy()
+    }
+
+    private fun applyConfig(app: AppConfig) {
+        overlayManager.performanceMode = app.settings.performanceMode
+        overlayManager.editMode = app.settings.editMode
+        val profile = app.activeProfile ?: return
+        overlayManager.syncTriggers(profile)
     }
 
     private fun stopSelfSafely() {
         onEmergencyStopRequested()
+        overlayManager.removeAll()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    /** Stage 1 has no execution engine yet. Later stages stop the macro queue here. */
+    /** Stage 1 to 4 have no execution engine yet. Stage 5 stops the macro queue here. */
     private fun onEmergencyStopRequested() {
         Log.i(TAG, "Emergency stop requested")
     }
+
+    // ------------------------------------------------------- trigger callbacks
+
+    override fun onTriggerPressed(
+        view: FloatingTriggerView,
+        trigger: TriggerConfig,
+        pressNanos: Long
+    ) {
+        val latencyNanos = TimeUtils.nowNanos() - pressNanos
+        Log.i(
+            TAG,
+            "Trigger ${trigger.triggerNumber} pressed, handler reached after " +
+                TimeUtils.formatMillisFromNanos(latencyNanos)
+        )
+        if (!overlayManager.performanceMode && trigger.vibrateOnPress) vibrate()
+        Toast.makeText(
+            this,
+            getString(R.string.toast_trigger_pressed, trigger.triggerNumber),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    override fun onTriggerReleased(view: FloatingTriggerView, trigger: TriggerConfig) {
+        Log.d(TAG, "Trigger ${trigger.triggerNumber} released")
+    }
+
+    override fun onTriggerEditTap(view: FloatingTriggerView, trigger: TriggerConfig) {
+        overlayManager.selectedTriggerId = trigger.id
+    }
+
+    override fun onTriggerEditLongPress(view: FloatingTriggerView, trigger: TriggerConfig) {
+        overlayManager.selectedTriggerId = trigger.id
+        Toast.makeText(
+            this,
+            getString(R.string.toast_trigger_selected, trigger.triggerNumber),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    override fun onTriggerDragged(
+        view: FloatingTriggerView,
+        trigger: TriggerConfig,
+        x: Int,
+        y: Int
+    ) {
+        overlayManager.moveTriggerWindow(view, x, y)
+    }
+
+    override fun onTriggerDragFinished(
+        view: FloatingTriggerView,
+        trigger: TriggerConfig,
+        x: Int,
+        y: Int
+    ) {
+        val metrics = CoordinateUtils.screenMetrics(this)
+        repository.updateTriggerPosition(
+            triggerId = trigger.id,
+            positionX = x,
+            positionY = y,
+            normalizedX = CoordinateUtils.normalize(x.toFloat(), metrics.widthPx),
+            normalizedY = CoordinateUtils.normalize(y.toFloat(), metrics.heightPx)
+        )
+    }
+
+    // -------------------------------------------------------------- feedback
+
+    private fun vibrate() {
+        val effect = VibrationEffect.createOneShot(15L, VibrationEffect.DEFAULT_AMPLITUDE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = getSystemService(VibratorManager::class.java) ?: return
+            manager.vibrate(CombinedVibration.createParallel(effect))
+        } else {
+            @Suppress("DEPRECATION")
+            val vibrator = getSystemService(Vibrator::class.java) ?: return
+            vibrator.vibrate(effect)
+        }
+    }
+
+    // ---------------------------------------------------------- notification
 
     private fun startForegroundWithNotification(text: String) {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

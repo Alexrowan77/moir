@@ -15,12 +15,14 @@ import androidx.lifecycle.Lifecycle
 import com.example.fastfloatingmacro.accessibility.AccessibilityUtils
 import com.example.fastfloatingmacro.databinding.ActivityMainBinding
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
+import com.example.fastfloatingmacro.repository.ConfigRepository
 import com.example.fastfloatingmacro.utility.PermissionUtils
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private val repository by lazy { ConfigRepository.get(this) }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -45,11 +47,48 @@ class MainActivity : AppCompatActivity() {
             FloatingOverlayService.requestEmergencyStop(this)
             toast(getString(R.string.toast_emergency_stop))
         }
+        binding.buttonAddTrigger.setOnClickListener { addTrigger() }
+        binding.buttonLockAll.setOnClickListener { setAllTriggersLocked(true) }
+        binding.buttonUnlockAll.setOnClickListener { setAllTriggersLocked(false) }
+        binding.switchEditMode.setOnCheckedChangeListener { view, checked ->
+            if (!view.isPressed) return@setOnCheckedChangeListener
+            repository.updateSettings { it.copy(editMode = checked) }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 FloatingOverlayService.running.collect { refreshStatus() }
             }
+        }
+        lifecycleScope.launch {
+            repository.load()
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                repository.config.collect { config ->
+                    val profile = config.activeProfile
+                    binding.textTriggerCount.text = getString(
+                        R.string.label_trigger_count,
+                        profile?.triggers?.size ?: 0
+                    )
+                    if (binding.switchEditMode.isChecked != config.settings.editMode) {
+                        binding.switchEditMode.isChecked = config.settings.editMode
+                    }
+                }
+            }
+        }
+    }
+
+    private fun addTrigger() {
+        val created = repository.addNewTrigger()
+        if (created == null) {
+            toast(getString(R.string.toast_trigger_limit))
+            return
+        }
+        toast(getString(R.string.toast_trigger_added, created.triggerNumber))
+    }
+
+    private fun setAllTriggersLocked(locked: Boolean) {
+        repository.updateActiveProfile { profile ->
+            profile.copy(triggers = profile.triggers.map { it.copy(locked = locked) })
         }
     }
 

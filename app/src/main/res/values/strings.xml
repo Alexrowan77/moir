@@ -42,5 +42,16 @@
     <string name="toast_service_stopped">Floating controls stopped.</string>
     <string name="toast_emergency_stop">Emergency stop requested.</string>
 
+    <string name="section_triggers">Triggers</string>
+    <string name="action_add_trigger">Add Trigger</string>
+    <string name="action_lock_all">Lock All</string>
+    <string name="action_unlock_all">Unlock All</string>
+    <string name="switch_edit_mode">Edit mode (drag triggers, long press to configure)</string>
+    <string name="label_trigger_count">Triggers in active profile: %1$d</string>
+    <string name="toast_trigger_pressed">Trigger %1$d pressed</string>
+    <string name="toast_trigger_selected">Trigger %1$d selected</string>
+    <string name="toast_trigger_added">Trigger %1$d added</string>
+    <string name="toast_trigger_limit">Maximum number of triggers reached.</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>
