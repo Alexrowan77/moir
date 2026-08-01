@@ -193,6 +193,7 @@ Then, on the device:
 | Emergency stop | *Emergency Stop All*, notification *Stop macros*, controller *Stop All* | Everything stops at once, state becomes `CANCELLED`, overlays stay |
 | Timing | *Run Timing Test* | One measured line per requested interval, larger than the request |
 | Import validation | Import a profile whose interval is `1` | Import is rejected and the dialog names the problem |
+| Macro export | *Manage Macros* → *More* → *Export Macro*, then *Import Macro* | The macro round trips, and an import that refers to missing markers is rejected |
 | Unit tests | `./gradlew testDebugUnitTest` | 17 tests pass |
 
 ## How the fast trigger path works

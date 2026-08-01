@@ -325,6 +325,9 @@ gestures either happen or are reported as failed.
   An interval below 2 ms is reported as invalid rather than being changed.
 * Main screen *Import Configuration* and *Export Configuration* through the system file picker.
   The exported configuration deliberately leaves the execution history out.
+* Single macros can be exported and imported from the macro manager. A macro is only imported when
+  the markers and macros it refers to already exist in the active profile, so an imported tap can
+  never end up without a coordinate.
 
 **Test**
 

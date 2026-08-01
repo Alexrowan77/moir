@@ -332,5 +332,9 @@
     <string name="field_show_coordinates">Show the coordinate next to the marker</string>
     <string name="marker_normalized_summary">Normalized %1$.4f, %2$.4f saved for a %3$d x %4$d screen. The absolute coordinate is recalculated from this pair after a rotation or a display size change.</string>
 
+    <string name="action_import_macro">Import Macro</string>
+    <string name="action_export_macro">Export Macro</string>
+    <string name="message_macro_import_rejected">A macro can only be imported into a profile that already contains the target markers and macros it refers to. Import the whole profile instead if you moved it from another device.</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>

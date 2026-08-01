@@ -134,6 +134,39 @@ class ProfileRepository private constructor(private val config: ConfigRepository
         return ImportResult.Success(imported.profiles.map { it.name })
     }
 
+    fun exportMacro(macroId: String): String? {
+        val macro = config.snapshot.activeProfile?.macro(macroId) ?: return null
+        return JsonUtils.export.encodeToString(MacroConfig.serializer(), macro)
+    }
+
+    /**
+     * Imports a single macro into the active profile. The macro is only accepted when every
+     * marker and macro it refers to already exists here, because a tap without a coordinate is
+     * not something this app is willing to guess.
+     */
+    fun importMacro(json: String): ImportResult {
+        val macro = try {
+            JsonUtils.export.decodeFromString(MacroConfig.serializer(), json)
+        } catch (error: SerializationException) {
+            return ImportResult.Invalid(listOf("The file is not a readable macro: ${error.message}"))
+        }
+        val profile = config.snapshot.activeProfile
+            ?: return ImportResult.Invalid(listOf("There is no active profile"))
+        val candidate = if (profile.macros.any { it.id == macro.id }) {
+            macro.copy(id = UUID.randomUUID().toString(), name = macro.name + " imported")
+        } else {
+            macro
+        }
+        val problems = MacroValidator.validateMacro(
+            macro = candidate,
+            macrosById = profile.macros.associateBy { it.id } + (candidate.id to candidate),
+            knownTargetIds = profile.targets.map { it.id }.toSet()
+        ).errors.map { it.message }
+        if (problems.isNotEmpty()) return ImportResult.Invalid(problems)
+        config.upsertMacro(candidate)
+        return ImportResult.Success(listOf(candidate.name))
+    }
+
     private fun withFreshIdIfNeeded(profile: ProfileConfig): ProfileConfig {
         val exists = config.snapshot.profiles.any { it.id == profile.id }
         return if (exists) profile.copy(id = UUID.randomUUID().toString()) else profile

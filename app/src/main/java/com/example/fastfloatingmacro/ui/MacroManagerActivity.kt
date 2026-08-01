@@ -1,9 +1,11 @@
 package com.example.fastfloatingmacro.ui
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -16,13 +18,27 @@ import com.example.fastfloatingmacro.macro.StopReason
 import com.example.fastfloatingmacro.model.MacroConfig
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
 import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.repository.ProfileRepository
 import com.example.fastfloatingmacro.utility.TimeUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MacroManagerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityListScreenBinding
     private val repository by lazy { ConfigRepository.get(this) }
+    private val profiles by lazy { ProfileRepository.get(this) }
+
+    private var exportingMacroId: String? = null
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { readMacro(it) } }
+
+    private val exportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let { writeMacro(it) } }
 
     private val adapter = MacroListAdapter(
         onEdit = { macro -> startActivity(MacroEditorActivity.intent(this, macro.id)) },
@@ -39,8 +55,13 @@ class MacroManagerActivity : AppCompatActivity() {
         binding.buttonPrimary.setText(R.string.action_new_macro)
         binding.buttonPrimary.setOnClickListener { promptName() }
         binding.buttonSecondary.visibility = View.VISIBLE
-        binding.buttonSecondary.setText(R.string.action_stop)
+        binding.buttonSecondary.setText(R.string.action_import_macro)
         binding.buttonSecondary.setOnClickListener {
+            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+        }
+        binding.buttonTertiary.visibility = View.VISIBLE
+        binding.buttonTertiary.setText(R.string.action_stop)
+        binding.buttonTertiary.setOnClickListener {
             FloatingOverlayService.engineReference?.stopAll(StopReason.USER_STOP)
         }
         binding.textEmpty.setText(R.string.empty_macro_list)
@@ -100,6 +121,7 @@ class MacroManagerActivity : AppCompatActivity() {
             ),
             getString(R.string.action_assign_to_trigger),
             getString(R.string.action_unassign),
+            getString(R.string.action_export_macro),
             getString(R.string.action_delete)
         )
         AlertDialog.Builder(this)
@@ -111,7 +133,12 @@ class MacroManagerActivity : AppCompatActivity() {
                     2 -> repository.upsertMacro(macro.copy(enabled = !macro.enabled))
                     3 -> assign(macro)
                     4 -> repository.unassignMacroFromTriggers(macro.id)
-                    5 -> confirmDelete(macro)
+                    5 -> {
+                        exportingMacroId = macro.id
+                        exportLauncher.launch(macro.name.replace(' ', '_') + ".json")
+                    }
+
+                    6 -> confirmDelete(macro)
                 }
             }
             .show()
@@ -159,7 +186,48 @@ class MacroManagerActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun writeMacro(uri: Uri) {
+        val macroId = exportingMacroId ?: return
+        val json = profiles.exportMacro(macroId) ?: return
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openOutputStream(uri)?.use { it.write(json.encodeToByteArray()) }
+                        ?: error("Cannot open the selected file")
+                }.isSuccess
+            }
+            toast(getString(if (ok) R.string.toast_exported else R.string.toast_export_failed))
+        }
+    }
+
+    private fun readMacro(uri: Uri) {
+        lifecycleScope.launch {
+            val json = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                }.getOrNull()
+            }
+            if (json == null) {
+                toast(getString(R.string.toast_import_read_failed))
+                return@launch
+            }
+            when (val result = profiles.importMacro(json)) {
+                is ProfileRepository.ImportResult.Success ->
+                    toast(getString(R.string.toast_imported, result.profileNames.joinToString()))
+
+                is ProfileRepository.ImportResult.Invalid -> AlertDialog.Builder(this@MacroManagerActivity)
+                    .setTitle(R.string.title_import_rejected)
+                    .setMessage(
+                        getString(R.string.message_macro_import_rejected) + "\n\n" +
+                            result.problems.joinToString("\n")
+                    )
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
+    }
+
     private fun toast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }
