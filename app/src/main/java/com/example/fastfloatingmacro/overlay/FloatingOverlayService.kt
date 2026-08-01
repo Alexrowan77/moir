@@ -26,6 +26,7 @@ import com.example.fastfloatingmacro.model.AppConfig
 import com.example.fastfloatingmacro.model.TargetConfig
 import com.example.fastfloatingmacro.model.TriggerConfig
 import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.ui.TriggerEditorActivity
 import com.example.fastfloatingmacro.utility.CoordinateUtils
 import com.example.fastfloatingmacro.utility.PermissionUtils
 import com.example.fastfloatingmacro.utility.TimeUtils
@@ -150,11 +151,10 @@ class FloatingOverlayService :
 
     override fun onTriggerEditLongPress(view: FloatingTriggerView, trigger: TriggerConfig) {
         overlayManager.selectedTriggerId = trigger.id
-        Toast.makeText(
-            this,
-            getString(R.string.toast_trigger_selected, trigger.triggerNumber),
-            Toast.LENGTH_SHORT
-        ).show()
+        startActivity(
+            TriggerEditorActivity.intent(this, trigger.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     override fun onTriggerDragged(

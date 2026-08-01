@@ -28,6 +28,16 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.TriggerManagerActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ui.TriggerEditorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.TriggerManagerActivity" />
+
         <service
             android:name=".overlay.FloatingOverlayService"
             android:exported="false"

@@ -16,6 +16,7 @@ import com.example.fastfloatingmacro.accessibility.AccessibilityUtils
 import com.example.fastfloatingmacro.databinding.ActivityMainBinding
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
 import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.ui.TriggerManagerActivity
 import com.example.fastfloatingmacro.utility.PermissionUtils
 import kotlinx.coroutines.launch
 
@@ -48,6 +49,9 @@ class MainActivity : AppCompatActivity() {
             toast(getString(R.string.toast_emergency_stop))
         }
         binding.buttonAddTrigger.setOnClickListener { addTrigger() }
+        binding.buttonManageTriggers.setOnClickListener {
+            startActivity(Intent(this, TriggerManagerActivity::class.java))
+        }
         binding.buttonAddTarget.setOnClickListener { addTargetForNextTrigger() }
         binding.buttonShowTargets.setOnClickListener { repository.setAllTargetsVisible(true) }
         binding.buttonHideTargets.setOnClickListener { repository.setAllTargetsVisible(false) }

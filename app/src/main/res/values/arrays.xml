@@ -1,0 +1,92 @@
+<resources>
+    <string-array name="trigger_shapes">
+        <item>Circle</item>
+        <item>Square</item>
+        <item>Rounded square</item>
+    </string-array>
+
+    <string-array name="trigger_behaviours">
+        <item>One tap at target</item>
+        <item>Double tap at target</item>
+        <item>Long press at target</item>
+        <item>Repeated taps at target</item>
+        <item>Run assigned macro</item>
+    </string-array>
+
+    <string-array name="macro_trigger_modes">
+        <item>Run once</item>
+        <item>Fixed repeat</item>
+        <item>Hold to run</item>
+        <item>Toggle start and stop</item>
+        <item>Start, pause and resume</item>
+        <item>Infinite repeat</item>
+    </string-array>
+
+    <string-array name="palette_names">
+        <item>Blue</item>
+        <item>Dark blue</item>
+        <item>Green</item>
+        <item>Orange</item>
+        <item>Red</item>
+        <item>Purple</item>
+        <item>Grey</item>
+        <item>Black</item>
+        <item>White</item>
+    </string-array>
+
+    <string-array name="marker_styles">
+        <item>Numbered circle</item>
+        <item>Crosshair</item>
+    </string-array>
+
+    <string-array name="macro_timing_modes">
+        <item>Completion based (reliable)</item>
+        <item>Scheduled start</item>
+    </string-array>
+
+    <string-array name="late_action_behaviours">
+        <item>Wait and mark late</item>
+        <item>Skip late action</item>
+        <item>Stop macro</item>
+        <item>Continue at next available time</item>
+    </string-array>
+
+    <string-array name="macro_action_types">
+        <item>Tap</item>
+        <item>Double tap</item>
+        <item>Repeated tap</item>
+        <item>Long press</item>
+        <item>Swipe</item>
+        <item>Wait</item>
+        <item>Multi-point tap</item>
+        <item>Repeat block</item>
+        <item>Run another macro</item>
+        <item>Android global action</item>
+    </string-array>
+
+    <string-array name="failure_behaviours">
+        <item>Continue</item>
+        <item>Stop macro</item>
+    </string-array>
+
+    <string-array name="coordinate_modes">
+        <item>Absolute pixels</item>
+        <item>Normalized fraction</item>
+    </string-array>
+
+    <string-array name="repeat_block_modes">
+        <item>Fixed number of loops</item>
+        <item>Repeat for a duration</item>
+        <item>Repeat until stopped</item>
+        <item>Repeat while trigger is held</item>
+        <item>Repeat until trigger pressed again</item>
+    </string-array>
+
+    <string-array name="android_global_actions">
+        <item>Back</item>
+        <item>Home</item>
+        <item>Recent apps</item>
+        <item>Notifications</item>
+        <item>Quick settings</item>
+    </string-array>
+</resources>

@@ -62,5 +62,63 @@
     <string name="action_hide_targets">Hide All Targets</string>
     <string name="label_target_count">Targets in active profile: %1$d</string>
 
+    <string name="title_trigger_editor">Trigger editor</string>
+    <string name="title_trigger_manager">Manage triggers</string>
+    <string name="action_manage_triggers">Manage Triggers</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_create_target_for_trigger">Create A New Target For This Trigger</string>
+
+    <string name="field_name">Name</string>
+    <string name="field_label">Short label on the button</string>
+    <string name="field_trigger_number">Trigger number</string>
+    <string name="field_size">Size in dp (width, height)</string>
+    <string name="field_width">Width</string>
+    <string name="field_height">Height</string>
+    <string name="field_opacity">Opacity: %1$d %%</string>
+    <string name="field_shape">Shape</string>
+    <string name="field_background_colour">Background colour</string>
+    <string name="field_text_colour">Text colour</string>
+    <string name="field_locked">Locked (cannot be dragged)</string>
+    <string name="field_visible">Visible</string>
+    <string name="field_vibrate">Vibrate on press</string>
+    <string name="field_press_feedback">Visual press feedback</string>
+    <string name="field_target">Target coordinate</string>
+    <string name="field_behaviour">Trigger behaviour</string>
+    <string name="field_macro">Assigned macro</string>
+    <string name="field_trigger_mode">Macro trigger mode</string>
+    <string name="field_macro_repeat_count">Macro repeat count (fixed repeat)</string>
+    <string name="field_tap_duration">Tap duration in ms (minimum 1)</string>
+    <string name="field_double_tap_interval">Double tap interval in ms (minimum 2)</string>
+    <string name="field_long_press_duration">Long press duration in ms</string>
+    <string name="field_repeated_tap_count">Repeated tap count</string>
+    <string name="field_repeated_tap_interval">Repeated tap interval in ms (minimum 2)</string>
+
+    <string name="option_no_target">No target</string>
+    <string name="option_no_macro">No macro</string>
+    <string name="option_target_entry">Target %1$d: %2$s (%3$d, %4$d)</string>
+
+    <string name="warning_interval_reality">Android is not a real-time operating system. A requested 2 ms interval will be attempted, but the actual interval may be longer depending on gesture completion, system load, device performance and Android accessibility processing.</string>
+
+    <string name="item_trigger_summary">Label %1$s, %2$d x %3$d dp, %4$s</string>
+    <string name="item_trigger_target">Target: %1$s</string>
+    <string name="item_trigger_macro">Macro: %1$s</string>
+    <string name="state_locked">locked</string>
+    <string name="state_unlocked">unlocked</string>
+    <string name="state_hidden">hidden</string>
+    <string name="state_visible">visible</string>
+    <string name="none">none</string>
+    <string name="toast_saved">Saved.</string>
+    <string name="toast_deleted">Deleted.</string>
+    <string name="toast_invalid_number">Enter a valid number.</string>
+    <string name="toast_interval_too_small">The minimum accepted interval is %1$d ms. The value was not changed.</string>
+    <string name="toast_duration_too_small">The minimum tap duration is %1$d ms.</string>
+    <string name="empty_trigger_list">No triggers yet. Use Add Trigger.</string>
+    <string name="action_toggle_visible">Show / hide</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="confirm_delete">Delete \"%1$s\"?</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>

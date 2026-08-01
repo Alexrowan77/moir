@@ -96,3 +96,32 @@ the lock state and persists its position after the drag ends rather than on ever
 
 **Expected result** — a fully working single-trigger APK: one movable button that taps one movable
 coordinate, with honest measured latency in the log.
+
+---
+
+## Stage 4: multiple triggers, trigger editor, overlay manager
+
+**Delivered**
+
+* Up to `MacroConstants.MAXIMUM_TRIGGERS` (64) triggers, well past the required 20. New triggers
+  get the next free number and are stacked so they never land on top of each other.
+* `TriggerManagerActivity`: RecyclerView list showing number, name, label, size, lock and
+  visibility state, resolved target coordinate and assigned macro, with edit, show/hide and delete.
+* `TriggerEditorActivity`: name, label, number, width, height, opacity, shape, background and text
+  colour, lock, visibility, vibration, press feedback, target assignment, macro assignment,
+  behaviour, trigger mode, repeat count and every per-trigger duration and interval.
+  Intervals below 2 ms are rejected with a message; they are never silently rewritten.
+* Long pressing a trigger in edit mode opens its editor directly from the overlay.
+
+**Test**
+
+1. Tap *Add Trigger* twenty times. Twenty numbered buttons appear in columns without overlapping.
+2. Open *Manage Triggers*. All twenty are listed with matching numbers.
+3. Edit trigger 7: change the shape to rounded square, the colour to green, size to 72 dp.
+   The overlay updates as soon as you save.
+4. Type `1` into *Repeated tap interval* and save: the editor refuses the value and keeps 2 ms.
+5. Create a target for trigger 7 from inside the editor; marker `7` appears with the number matched.
+6. In edit mode, long press trigger 7 on the overlay. Its editor opens.
+
+**Expected result** — many independent triggers, each with its own target and its own overlay
+window, editable from both the overlay and the manager list.
