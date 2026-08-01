@@ -273,3 +273,37 @@ stopped from the app, the controller or the notification.
 
 **Expected result** — honest, complete timing information for every run, with no claim that a
 requested 2 ms interval was physically achieved.
+
+---
+
+## Stage 9: advanced actions
+
+**Delivered**
+
+* Swipe with separate start and end markers, double tap, and multi-point tap dispatched as one
+  `GestureDescription`. A refused simultaneous gesture is reported as a failure and is never turned
+  into separate taps behind the user's back.
+* Repeat blocks execute on the engine's frame stack in all five modes: fixed loops, for a duration,
+  until stopped, while the trigger is held and until the trigger is pressed again, each with a
+  delay before and after every loop and its own maximum runtime.
+* Run another macro pushes the called macro onto the stack. A macro calling itself, a circular
+  reference or nesting deeper than five levels is refused with a clear message.
+* Android global actions (back, home, recent apps, notifications, quick settings) are labelled as
+  global actions, not coordinate taps.
+* Performance Mode may pack the taps of one repeated-tap action into a single gesture with planned
+  stroke offsets. It only does this where intent cannot change (same point, same duration, same
+  interval, interval at most 20 ms), each batch is recorded as a batch, and a device that refuses
+  the batch is reported before the action continues one gesture per tap.
+
+**Test**
+
+1. Build a macro with a swipe between marker 1 and marker 2, a double tap at 2 ms and a
+   multi-point tap on three markers. Test each action with the *Test This Action* button.
+2. Select three actions and wrap them in a repeat block set to *Repeat until stopped*.
+   Run it and stop it with the notification action.
+3. Create macro B, then add *Run another macro* → B inside macro A. Add *Run another macro* → A
+   inside B: saving is refused because it is circular.
+4. Add a *Back* global action and confirm it is labelled as an Android global action.
+
+**Expected result** — all ten action types run correctly, nesting is safe, and simultaneous
+gestures either happen or are reported as failed.

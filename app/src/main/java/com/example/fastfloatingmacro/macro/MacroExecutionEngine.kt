@@ -17,6 +17,7 @@ import com.example.fastfloatingmacro.model.MacroConfig
 import com.example.fastfloatingmacro.model.MacroTimingMode
 import com.example.fastfloatingmacro.model.MacroTriggerMode
 import com.example.fastfloatingmacro.model.ProfileConfig
+import com.example.fastfloatingmacro.model.RepeatBlockMode
 import com.example.fastfloatingmacro.model.TriggerBehaviour
 import com.example.fastfloatingmacro.model.TriggerConfig
 import com.example.fastfloatingmacro.repository.ConfigRepository
@@ -85,6 +86,7 @@ class MacroExecutionEngine(
      */
     fun updateCache(profile: ProfileConfig, settings: AppSettings) {
         performanceMode = settings.performanceMode
+        executor.allowGestureBatching = settings.performanceMode
         timing.highPrecision = settings.highPrecisionTiming
         val metrics = CoordinateUtils.screenMetrics(appContext)
         val points = profile.targets.associate { target ->
@@ -421,23 +423,34 @@ class MacroExecutionEngine(
 
     private fun onFrameEnd(exec: Execution, frame: Frame) {
         frame.loop++
-        val moreLoops = frame.loop < frame.totalLoops
-        if (moreLoops) {
+        if (moreLoopsWanted(frame)) {
             if (!PermissionUtils.hasOverlayPermission(appContext)) {
                 finish(StopReason.OVERLAY_PERMISSION_LOST)
                 return
             }
             frame.index = 0
-            scheduleStep(exec, frame.delayAfterLoopMs)
+            scheduleStep(exec, frame.delayAfterLoopMs + frame.delayBeforeLoopMs)
             return
         }
         exec.frames.removeLast()
+        frame.calledMacroId?.let { exec.macroStack.remove(it) }
         if (exec.frames.isEmpty()) {
             finish(StopReason.COMPLETED)
         } else {
             val parent = exec.frames.last()
             parent.index++
             scheduleStep(exec, frame.parentDelayAfterMs)
+        }
+    }
+
+    private fun moreLoopsWanted(frame: Frame): Boolean {
+        if (TimeUtils.nowNanos() >= frame.deadlineNanos) return false
+        return when (frame.mode) {
+            null, RepeatBlockMode.FIXED_LOOPS -> frame.loop < frame.totalLoops
+            RepeatBlockMode.FOR_DURATION -> true
+            RepeatBlockMode.UNTIL_STOPPED,
+            RepeatBlockMode.WHILE_TRIGGER_HELD,
+            RepeatBlockMode.UNTIL_TRIGGER_PRESSED_AGAIN -> true
         }
     }
 
@@ -468,6 +481,12 @@ class MacroExecutionEngine(
                             when (action) {
                                 is MacroAction.WaitAction ->
                                     executeWait(current, frame, action, wakeNanos)
+
+                                is MacroAction.RepeatBlockAction ->
+                                    enterRepeatBlock(current, frame, action)
+
+                                is MacroAction.RunMacroAction ->
+                                    enterNestedMacro(current, frame, action)
 
                                 else -> executeGestureAction(
                                     current,
@@ -537,6 +556,85 @@ class MacroExecutionEngine(
                 true
             }
         }
+    }
+
+    /** Pushes a repeat block onto the execution stack. */
+    private fun enterRepeatBlock(
+        exec: Execution,
+        frame: Frame,
+        action: MacroAction.RepeatBlockAction
+    ) {
+        val children = action.actions.filter { it.enabled }
+        if (children.isEmpty() || exec.frames.size >= MacroConstants.MAXIMUM_NESTED_MACRO_DEPTH) {
+            if (children.isNotEmpty()) publishMessage("Nesting limit reached, block skipped")
+            frame.index++
+            advance(exec, intervalAfter(exec, action))
+            return
+        }
+        val runtimeMs = when (action.mode) {
+            RepeatBlockMode.FOR_DURATION -> action.loopDurationMs
+            else -> action.maximumRuntimeMs
+        }.coerceIn(1L, MacroConstants.MAXIMUM_ALLOWED_RUNTIME_MS)
+        exec.frames.addLast(
+            Frame(
+                actions = children,
+                totalLoops = if (action.mode == RepeatBlockMode.FIXED_LOOPS) {
+                    action.loopCount.coerceIn(1, MacroConstants.MAXIMUM_REPEAT_COUNT)
+                } else {
+                    Int.MAX_VALUE
+                },
+                delayAfterLoopMs = action.delayAfterLoopMs,
+                delayBeforeLoopMs = 0L,
+                parentDelayAfterMs = intervalAfter(exec, action),
+                mode = action.mode,
+                deadlineNanos = TimeUtils.nowNanos() + TimeUtils.millisToNanos(runtimeMs)
+            )
+        )
+        scheduleStep(exec, action.delayBeforeLoopMs)
+    }
+
+    /**
+     * Pushes a called macro onto the execution stack. A macro that is already on the stack is
+     * refused, which blocks self calls, circular references and runaway recursion.
+     */
+    private fun enterNestedMacro(
+        exec: Execution,
+        frame: Frame,
+        action: MacroAction.RunMacroAction
+    ) {
+        val called = cache.macros[action.macroId]
+        val depthReached = exec.macroStack.size + 1 >= MacroConstants.MAXIMUM_NESTED_MACRO_DEPTH
+        val problem = when {
+            called == null -> "The called macro no longer exists"
+            action.macroId == exec.macro.id -> "A macro cannot call itself"
+            exec.macroStack.contains(action.macroId) -> "Circular macro call refused"
+            depthReached -> "Nesting deeper than " +
+                "${MacroConstants.MAXIMUM_NESTED_MACRO_DEPTH} levels refused"
+
+            called.actions.none { it.enabled } -> "The called macro has no enabled actions"
+            else -> null
+        }
+        if (problem != null || called == null) {
+            publishMessage(problem ?: "The called macro could not be started")
+            if (exec.macro.stopOnFailure && action.onFailure == FailureBehaviour.STOP) {
+                finish(StopReason.VALIDATION_FAILED)
+                return
+            }
+            frame.index++
+            advance(exec, intervalAfter(exec, action))
+            return
+        }
+        exec.macroStack.add(action.macroId)
+        exec.frames.addLast(
+            Frame(
+                actions = called.actions.filter { it.enabled },
+                totalLoops = action.repeatCount.coerceIn(1, MacroConstants.MAXIMUM_REPEAT_COUNT),
+                delayAfterLoopMs = called.delayAfterEachLoopMs,
+                parentDelayAfterMs = intervalAfter(exec, action),
+                calledMacroId = action.macroId
+            )
+        )
+        scheduleStep(exec, called.initialDelayMs)
     }
 
     private fun executeWait(
@@ -793,7 +891,11 @@ class MacroExecutionEngine(
         val actions: List<MacroAction>,
         val totalLoops: Int,
         val delayAfterLoopMs: Long,
+        val delayBeforeLoopMs: Long = 0L,
         val parentDelayAfterMs: Long = 0L,
+        val mode: RepeatBlockMode? = null,
+        val deadlineNanos: Long = Long.MAX_VALUE,
+        val calledMacroId: String? = null,
         var index: Int = 0,
         var loop: Int = 0
     )
@@ -807,6 +909,7 @@ class MacroExecutionEngine(
         val points: Map<String, PointF>
     ) {
         val frames = ArrayDeque<Frame>()
+        val macroStack = ArrayList<String>()
         var paused = false
         var stopRequested = false
         var stopReason: StopReason? = null
