@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fast Floating Macro Clicker</string>
+    <string name="accessibility_service_description">Allows Fast Floating Macro Clicker to dispatch user-configured taps, long presses and swipes through Android Accessibility gestures. No password or screen content is captured.</string>
+    <string name="accessibility_service_summary">Dispatch configured screen gestures for macros</string>
+
+    <string name="permission_status_title">Permission Status</string>
+    <string name="service_status_title">Service Status</string>
+    <string name="overlay_permission">Overlay permission</string>
+    <string name="accessibility_permission">Accessibility permission</string>
+    <string name="notification_permission">Notification permission</string>
+    <string name="foreground_service_status">Foreground service</string>
+    <string name="status_granted">Granted</string>
+    <string name="status_denied">Denied</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+
+    <string name="open_overlay_settings">Open Overlay Settings</string>
+    <string name="open_accessibility_settings">Open Accessibility Settings</string>
+    <string name="request_notification_permission">Request Notification Permission</string>
+    <string name="start_floating_controls">Start Floating Controls</string>
+    <string name="stop_floating_controls">Stop Floating Controls</string>
+    <string name="emergency_stop_all">Emergency Stop All</string>
+    <string name="add_trigger">Add Trigger</string>
+    <string name="manage_triggers">Manage Triggers</string>
+    <string name="manage_macros">Manage Macros</string>
+    <string name="manage_profiles">Manage Profiles</string>
+    <string name="import_configuration">Import Configuration</string>
+    <string name="export_configuration">Export Configuration</string>
+    <string name="performance_mode">Performance Mode</string>
+    <string name="show_touch_feedback">Show Touch Feedback</string>
+
+    <string name="overlay_notification_channel_name">Floating Controls</string>
+    <string name="overlay_notification_channel_description">Shown while floating macro controls are active</string>
+    <string name="overlay_notification_title">Floating controls active</string>
+    <string name="overlay_notification_text">Tap Stop to halt all macros and overlays</string>
+    <string name="notification_action_stop">Emergency Stop</string>
+    <string name="notification_action_stop_controls">Stop Controls</string>
+
+    <string name="toast_overlay_required">Overlay permission is required</string>
+    <string name="toast_accessibility_required">Accessibility service must be enabled</string>
+    <string name="toast_controls_started">Floating controls started</string>
+    <string name="toast_controls_stopped">Floating controls stopped</string>
+    <string name="toast_emergency_stop">Emergency stop requested</string>
+    <string name="toast_stage_later">Available in a later stage</string>
+    <string name="macro_interval_warning">Android is not a real-time operating system. A requested 2 ms interval will be attempted, but the actual interval may be longer depending on gesture completion, system load, device performance and Android accessibility processing.</string>
+</resources>
