@@ -152,6 +152,44 @@
             style="@style/SectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="@string/section_targets" />
+
+        <TextView
+            android:id="@+id/textTargetCount"
+            style="@style/StatusLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/buttonAddTarget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/action_add_target" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/buttonShowTargets"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/action_show_targets" />
+
+            <Button
+                android:id="@+id/buttonHideTargets"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/action_hide_targets" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:text="@string/section_controls" />
 
         <Button

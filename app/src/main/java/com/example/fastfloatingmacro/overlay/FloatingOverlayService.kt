@@ -20,7 +20,10 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.example.fastfloatingmacro.MainActivity
 import com.example.fastfloatingmacro.R
+import com.example.fastfloatingmacro.accessibility.ClickAccessibilityService
+import com.example.fastfloatingmacro.accessibility.GestureCallback
 import com.example.fastfloatingmacro.model.AppConfig
+import com.example.fastfloatingmacro.model.TargetConfig
 import com.example.fastfloatingmacro.model.TriggerConfig
 import com.example.fastfloatingmacro.repository.ConfigRepository
 import com.example.fastfloatingmacro.utility.CoordinateUtils
@@ -35,7 +38,10 @@ import kotlinx.coroutines.launch
  * execution engine. A persistent notification is always visible while it runs, so automation
  * can never happen without a visible indicator.
  */
-class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener {
+class FloatingOverlayService :
+    LifecycleService(),
+    FloatingTriggerView.Listener,
+    TargetMarkerView.Listener {
 
     private lateinit var repository: ConfigRepository
     private lateinit var overlayManager: OverlayManager
@@ -43,7 +49,7 @@ class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener 
     override fun onCreate() {
         super.onCreate()
         repository = ConfigRepository.get(this)
-        overlayManager = OverlayManager(this, repository, this)
+        overlayManager = OverlayManager(this, repository, this, this)
         runningState.value = true
         startForegroundWithNotification(getString(R.string.notification_text_idle))
         lifecycleScope.launch {
@@ -88,6 +94,7 @@ class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener 
         overlayManager.editMode = app.settings.editMode
         val profile = app.activeProfile ?: return
         overlayManager.syncTriggers(profile)
+        overlayManager.syncTargets(profile)
     }
 
     private fun stopSelfSafely() {
@@ -109,18 +116,28 @@ class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener 
         trigger: TriggerConfig,
         pressNanos: Long
     ) {
-        val latencyNanos = TimeUtils.nowNanos() - pressNanos
-        Log.i(
-            TAG,
-            "Trigger ${trigger.triggerNumber} pressed, handler reached after " +
-                TimeUtils.formatMillisFromNanos(latencyNanos)
+        val target = trigger.targetId?.let { repository.activeProfile()?.target(it) }
+        if (target == null) {
+            Toast.makeText(
+                this,
+                getString(R.string.toast_trigger_without_target, trigger.triggerNumber),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        val dispatcher = ClickAccessibilityService.dispatcher()
+        if (dispatcher == null) {
+            Toast.makeText(this, getString(R.string.toast_accessibility_required), Toast.LENGTH_LONG)
+                .show()
+            return
+        }
+        dispatcher.performTap(
+            x = target.absoluteX,
+            y = target.absoluteY,
+            durationMs = trigger.tapDurationMs,
+            callback = LoggingGestureCallback(trigger.triggerNumber, pressNanos)
         )
         if (!overlayManager.performanceMode && trigger.vibrateOnPress) vibrate()
-        Toast.makeText(
-            this,
-            getString(R.string.toast_trigger_pressed, trigger.triggerNumber),
-            Toast.LENGTH_SHORT
-        ).show()
     }
 
     override fun onTriggerReleased(view: FloatingTriggerView, trigger: TriggerConfig) {
@@ -163,6 +180,50 @@ class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener 
             normalizedX = CoordinateUtils.normalize(x.toFloat(), metrics.widthPx),
             normalizedY = CoordinateUtils.normalize(y.toFloat(), metrics.heightPx)
         )
+    }
+
+    // -------------------------------------------------------- marker callbacks
+
+    override fun onMarkerDragged(view: TargetMarkerView, target: TargetConfig, x: Int, y: Int) {
+        overlayManager.moveMarkerWindow(view, x, y)
+    }
+
+    override fun onMarkerDragFinished(
+        view: TargetMarkerView,
+        target: TargetConfig,
+        x: Int,
+        y: Int
+    ) {
+        val centre = overlayManager.markerCentre(view)
+        val metrics = CoordinateUtils.screenMetrics(this)
+        repository.updateTargetPosition(
+            targetId = target.id,
+            absoluteX = centre.x,
+            absoluteY = centre.y,
+            normalizedX = CoordinateUtils.normalize(centre.x, metrics.widthPx),
+            normalizedY = CoordinateUtils.normalize(centre.y, metrics.heightPx),
+            screenWidth = metrics.widthPx,
+            screenHeight = metrics.heightPx,
+            orientation = metrics.orientation
+        )
+    }
+
+    override fun onMarkerTap(view: TargetMarkerView, target: TargetConfig) {
+        val centre = overlayManager.markerCentre(view)
+        Toast.makeText(
+            this,
+            getString(
+                R.string.toast_marker_coordinate,
+                target.number,
+                centre.x.toInt(),
+                centre.y.toInt()
+            ),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    override fun onMarkerLongPress(view: TargetMarkerView, target: TargetConfig) {
+        repository.upsertTarget(target.copy(locked = !target.locked))
     }
 
     // -------------------------------------------------------------- feedback
@@ -228,6 +289,44 @@ class FloatingOverlayService : LifecycleService(), FloatingTriggerView.Listener 
             .addAction(0, getString(R.string.notification_action_stop_macros), stopMacrosIntent)
             .addAction(0, getString(R.string.notification_action_stop_service), stopServiceIntent)
             .build()
+    }
+
+    /**
+     * Stage 3 dispatches taps directly and reports the measured latency. Stage 5 replaces this
+     * with the macro execution engine, which records the same timings for every action.
+     */
+    private class LoggingGestureCallback(
+        private val triggerNumber: Int,
+        private val pressNanos: Long
+    ) : GestureCallback {
+        override fun onGestureDispatched(gestureId: Long, dispatchNanos: Long) {
+            Log.i(
+                TAG,
+                "Trigger $triggerNumber: trigger to dispatch " +
+                    TimeUtils.formatMillisFromNanos(dispatchNanos - pressNanos)
+            )
+        }
+
+        override fun onGestureCompleted(gestureId: Long, completionNanos: Long) {
+            Log.i(
+                TAG,
+                "Trigger $triggerNumber: gesture completed " +
+                    TimeUtils.formatMillisFromNanos(completionNanos - pressNanos) +
+                    " after the press"
+            )
+        }
+
+        override fun onGestureCancelled(gestureId: Long, cancellationNanos: Long) {
+            Log.w(TAG, "Trigger $triggerNumber: gesture cancelled")
+        }
+
+        override fun onGestureDispatchFailed(gestureId: Long, reason: String) {
+            Log.w(TAG, "Trigger $triggerNumber: gesture not dispatched, $reason")
+        }
+
+        override fun onAccessibilityServiceUnavailable(gestureId: Long) {
+            Log.w(TAG, "Trigger $triggerNumber: accessibility service unavailable")
+        }
     }
 
     companion object {

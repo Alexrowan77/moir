@@ -64,3 +64,35 @@ permission state, and starts/stops a foreground service with a visible notificat
 
 **Expected result** — one lightweight overlay window that distinguishes tap from drag, respects
 the lock state and persists its position after the drag ends rather than on every move event.
+
+---
+
+## Stage 3: target marker and a working single-trigger APK
+
+**Delivered**
+
+* `TargetMarkerView`: numbered circle or crosshair, live X/Y label, draggable in edit mode,
+  lockable, hideable, adjustable size and opacity. The click point is the centre of the square
+  marker graphic, never the centre of the label area.
+* Markers live in their own overlay windows. A hidden marker is removed from the window manager,
+  and a locked marker gets `FLAG_NOT_TOUCHABLE` so it cannot swallow touches.
+* Targets store absolute X/Y, normalized X/Y, the screen width, height and orientation that were
+  current when they were saved. `OverlayManager.onScreenGeometryChanged` recalculates absolute
+  coordinates from the normalized pair after a rotation or display size change.
+* A trigger press dispatches a real tap at its target centre through
+  `GestureDispatcher.performTap`, and logcat prints the measured trigger-to-dispatch and
+  trigger-to-completion times.
+
+**Test**
+
+1. Start the floating controls, *Add Trigger*, then *Add Target For Next Trigger*.
+   Marker `1` appears at the centre of the screen showing its coordinate.
+2. Turn edit mode on, drag the marker somewhere useful, release. The label updates and the
+   coordinate is saved.
+3. Turn edit mode off, open any app, and tap trigger `1`. The tap lands at the marker centre.
+4. `adb logcat -s FloatingOverlayService` prints `trigger to dispatch 0.xxx ms` and the completion time.
+5. Rotate the device. The marker returns to the same relative position.
+6. Long press a marker in edit mode to lock it; it stops accepting touches.
+
+**Expected result** — a fully working single-trigger APK: one movable button that taps one movable
+coordinate, with honest measured latency in the log.

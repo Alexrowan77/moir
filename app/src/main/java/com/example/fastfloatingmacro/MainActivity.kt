@@ -48,6 +48,9 @@ class MainActivity : AppCompatActivity() {
             toast(getString(R.string.toast_emergency_stop))
         }
         binding.buttonAddTrigger.setOnClickListener { addTrigger() }
+        binding.buttonAddTarget.setOnClickListener { addTargetForNextTrigger() }
+        binding.buttonShowTargets.setOnClickListener { repository.setAllTargetsVisible(true) }
+        binding.buttonHideTargets.setOnClickListener { repository.setAllTargetsVisible(false) }
         binding.buttonLockAll.setOnClickListener { setAllTriggersLocked(true) }
         binding.buttonUnlockAll.setOnClickListener { setAllTriggersLocked(false) }
         binding.switchEditMode.setOnCheckedChangeListener { view, checked ->
@@ -69,6 +72,10 @@ class MainActivity : AppCompatActivity() {
                         R.string.label_trigger_count,
                         profile?.triggers?.size ?: 0
                     )
+                    binding.textTargetCount.text = getString(
+                        R.string.label_target_count,
+                        profile?.targets?.size ?: 0
+                    )
                     if (binding.switchEditMode.isChecked != config.settings.editMode) {
                         binding.switchEditMode.isChecked = config.settings.editMode
                     }
@@ -84,6 +91,18 @@ class MainActivity : AppCompatActivity() {
             return
         }
         toast(getString(R.string.toast_trigger_added, created.triggerNumber))
+    }
+
+    private fun addTargetForNextTrigger() {
+        val profile = repository.activeProfile()
+        val trigger = profile?.triggers?.firstOrNull { it.targetId == null }
+            ?: profile?.triggers?.firstOrNull()
+        if (trigger == null) {
+            toast(getString(R.string.toast_no_trigger_for_target))
+            return
+        }
+        val target = repository.addNewTarget(trigger.id) ?: return
+        toast(getString(R.string.toast_target_added, target.number))
     }
 
     private fun setAllTriggersLocked(locked: Boolean) {

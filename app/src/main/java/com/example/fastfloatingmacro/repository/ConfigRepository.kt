@@ -201,6 +201,79 @@ class ConfigRepository private constructor(context: Context) {
         profile.copy(targets = targets)
     }
 
+    /** Creates a target at the centre of the screen, optionally assigned to a trigger. */
+    fun addNewTarget(triggerId: String? = null): TargetConfig? {
+        val profile = activeProfile() ?: return null
+        val trigger = triggerId?.let { id -> profile.triggers.firstOrNull { it.id == id } }
+        val number = trigger?.triggerNumber
+            ?: ((profile.targets.maxOfOrNull { it.number } ?: 0) + 1)
+        val metrics = CoordinateUtils.screenMetrics(appContext)
+        val x = metrics.widthPx / 2f
+        val y = metrics.heightPx / 2f
+        val target = TargetConfig(
+            name = "Target $number",
+            number = number,
+            absoluteX = x,
+            absoluteY = y,
+            normalizedX = CoordinateUtils.normalize(x, metrics.widthPx),
+            normalizedY = CoordinateUtils.normalize(y, metrics.heightPx),
+            savedScreenWidth = metrics.widthPx,
+            savedScreenHeight = metrics.heightPx,
+            savedOrientation = metrics.orientation
+        )
+        updateActiveProfile { current ->
+            val triggers = if (trigger != null) {
+                current.triggers.map {
+                    if (it.id == trigger.id) it.copy(targetId = target.id) else it
+                }
+            } else {
+                current.triggers
+            }
+            current.copy(targets = current.targets + target, triggers = triggers)
+        }
+        return target
+    }
+
+    fun updateTargetPosition(
+        targetId: String,
+        absoluteX: Float,
+        absoluteY: Float,
+        normalizedX: Float,
+        normalizedY: Float,
+        screenWidth: Int,
+        screenHeight: Int,
+        orientation: Int
+    ): AppConfig = updateActiveProfile { profile ->
+        profile.copy(
+            targets = profile.targets.map {
+                if (it.id == targetId) {
+                    it.copy(
+                        absoluteX = absoluteX,
+                        absoluteY = absoluteY,
+                        normalizedX = normalizedX,
+                        normalizedY = normalizedY,
+                        savedScreenWidth = screenWidth,
+                        savedScreenHeight = screenHeight,
+                        savedOrientation = orientation
+                    )
+                } else {
+                    it
+                }
+            }
+        )
+    }
+
+    fun setAllTargetsVisible(visible: Boolean): AppConfig = updateActiveProfile { profile ->
+        profile.copy(targets = profile.targets.map { it.copy(visible = visible) })
+    }
+
+    fun setAllLocked(locked: Boolean): AppConfig = updateActiveProfile { profile ->
+        profile.copy(
+            triggers = profile.triggers.map { it.copy(locked = locked) },
+            targets = profile.targets.map { it.copy(locked = locked) }
+        )
+    }
+
     fun deleteTarget(targetId: String): AppConfig = updateActiveProfile { profile ->
         profile.copy(
             targets = profile.targets.filterNot { it.id == targetId },

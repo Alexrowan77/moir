@@ -52,6 +52,15 @@
     <string name="toast_trigger_selected">Trigger %1$d selected</string>
     <string name="toast_trigger_added">Trigger %1$d added</string>
     <string name="toast_trigger_limit">Maximum number of triggers reached.</string>
+    <string name="toast_trigger_without_target">Trigger %1$d has no target coordinate yet.</string>
+    <string name="toast_marker_coordinate">Target %1$d at %2$d, %3$d</string>
+    <string name="toast_target_added">Target %1$d added at the centre of the screen. Turn edit mode on and drag it.</string>
+    <string name="toast_no_trigger_for_target">Add a trigger first.</string>
+    <string name="section_targets">Target markers</string>
+    <string name="action_add_target">Add Target For Next Trigger</string>
+    <string name="action_show_targets">Show All Targets</string>
+    <string name="action_hide_targets">Hide All Targets</string>
+    <string name="label_target_count">Targets in active profile: %1$d</string>
 
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>
