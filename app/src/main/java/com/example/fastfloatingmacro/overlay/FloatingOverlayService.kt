@@ -1,5 +1,6 @@
 package com.example.fastfloatingmacro.overlay
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.PendingIntent
@@ -7,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.os.Build
@@ -19,6 +21,7 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.example.fastfloatingmacro.MainActivity
@@ -37,6 +40,7 @@ import com.example.fastfloatingmacro.model.MacroConfig
 import com.example.fastfloatingmacro.model.TargetConfig
 import com.example.fastfloatingmacro.model.TriggerConfig
 import com.example.fastfloatingmacro.repository.ConfigRepository
+import com.example.fastfloatingmacro.ui.TargetEditorActivity
 import com.example.fastfloatingmacro.ui.TriggerEditorActivity
 import com.example.fastfloatingmacro.utility.CoordinateUtils
 import com.example.fastfloatingmacro.utility.PermissionUtils
@@ -295,7 +299,10 @@ class FloatingOverlayService :
     }
 
     override fun onMarkerLongPress(view: TargetMarkerView, target: TargetConfig) {
-        repository.upsertTarget(target.copy(locked = !target.locked))
+        startActivity(
+            TargetEditorActivity.intent(this, target.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     // ---------------------------------------------------- controller callbacks
@@ -535,7 +542,16 @@ class FloatingOverlayService :
 
     private fun updateNotification(text: String) {
         if (!runningState.value) return
-        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(text))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // The service keeps running with its original notification; only updates are skipped.
+            return
+        }
+        runCatching {
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(text))
+        }
     }
 
     private fun buildNotification(text: String): Notification {

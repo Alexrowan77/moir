@@ -50,11 +50,8 @@
     <string name="action_unlock_all">Unlock All</string>
     <string name="switch_edit_mode">Edit mode (drag triggers, long press to configure)</string>
     <string name="label_trigger_count">Triggers in active profile: %1$d</string>
-    <string name="toast_trigger_pressed">Trigger %1$d pressed</string>
-    <string name="toast_trigger_selected">Trigger %1$d selected</string>
     <string name="toast_trigger_added">Trigger %1$d added</string>
     <string name="toast_trigger_limit">Maximum number of triggers reached.</string>
-    <string name="toast_trigger_without_target">Trigger %1$d has no target coordinate yet.</string>
     <string name="toast_marker_coordinate">Target %1$d at %2$d, %3$d</string>
     <string name="toast_target_added">Target %1$d added at the centre of the screen. Turn edit mode on and drag it.</string>
     <string name="toast_no_trigger_for_target">Add a trigger first.</string>
@@ -325,6 +322,15 @@
     <string name="title_import_rejected">Import rejected</string>
     <string name="toast_imported">Imported: %1$s</string>
     <string name="toast_import_read_failed">The selected file could not be read.</string>
+
+    <string name="title_target_editor">Target marker editor</string>
+    <string name="field_marker_number">Marker number</string>
+    <string name="field_marker_coordinate">Click coordinate in pixels (X, Y)</string>
+    <string name="field_marker_size">Marker size in dp</string>
+    <string name="field_marker_style">Marker style</string>
+    <string name="field_marker_colour">Marker colour</string>
+    <string name="field_show_coordinates">Show the coordinate next to the marker</string>
+    <string name="marker_normalized_summary">Normalized %1$.4f, %2$.4f saved for a %3$d x %4$d screen. The absolute coordinate is recalculated from this pair after a rotation or a display size change.</string>
 
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>
