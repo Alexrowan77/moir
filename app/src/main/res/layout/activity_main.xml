@@ -155,6 +155,12 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/buttonTimingReport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/action_timing_report" />
+
+        <Button
             android:id="@+id/buttonManageMacros"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

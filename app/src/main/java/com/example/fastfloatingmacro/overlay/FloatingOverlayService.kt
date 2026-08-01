@@ -29,6 +29,7 @@ import com.example.fastfloatingmacro.macro.MacroExecutionEngine
 import com.example.fastfloatingmacro.macro.MacroExecutionState
 import com.example.fastfloatingmacro.macro.MacroExecutionStatus
 import com.example.fastfloatingmacro.macro.StopReason
+import com.example.fastfloatingmacro.macro.toHistoryEntry
 import com.example.fastfloatingmacro.model.ActionTarget
 import com.example.fastfloatingmacro.model.AppConfig
 import com.example.fastfloatingmacro.model.MacroAction
@@ -102,6 +103,7 @@ class FloatingOverlayService :
         lifecycleScope.launch {
             engine.reports.collect { report ->
                 Log.i(TAG, "Timing report\n" + report.toReadableText())
+                repository.addHistoryEntry(report.toHistoryEntry())
             }
         }
     }

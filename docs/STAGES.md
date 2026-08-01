@@ -240,3 +240,36 @@ from the UI, and an invalid macro cannot be saved.
 
 **Expected result** — every trigger mode behaves as described, and a run can always be paused or
 stopped from the app, the controller or the notification.
+
+---
+
+## Stage 8: timing reports
+
+**Delivered**
+
+* Both timing modes. Completion-based is the default: dispatch, wait for the callback, wait the
+  interval, dispatch again. Scheduled-start follows planned monotonic start times and applies the
+  chosen late policy: wait and mark late, skip the late action, stop the macro, or continue at the
+  next available time.
+* `TimingReportActivity`: the last report in full (requested interval next to the measured minimum,
+  average, median and maximum interval, average difference, trigger-to-dispatch latency, requested
+  versus actual duration, completed, failed, cancelled and late counts, measured gestures per
+  second) plus the execution history list and JSON and CSV export.
+* Built-in interval test that runs 60 taps at each of 2, 5, 10, 20, 50 and 100 ms and prints the
+  measured result for each, so the 2 ms case is answered with a measurement rather than a claim.
+* History entries are stored only when history is enabled and contain nothing but timing and
+  counters.
+
+**Test**
+
+1. Create at least one target marker, start the floating controls, then open
+   *Timing Report And History* → *Run Timing Test*.
+2. The screen fills in one line per requested interval, for example
+   `requested 2 ms -> min 6.8, avg 9.4, median 9.1, max 22.0, 96.3 gestures/s`.
+   The exact numbers depend on the device; the point is that they are measured.
+3. Export JSON and CSV through the system file picker and check the files.
+4. Set a macro to *Scheduled start* with *Skip late action*, give it a 2 ms interval, and watch the
+   late count rise in the report while the run keeps its planned schedule.
+
+**Expected result** — honest, complete timing information for every run, with no claim that a
+requested 2 ms interval was physically achieved.

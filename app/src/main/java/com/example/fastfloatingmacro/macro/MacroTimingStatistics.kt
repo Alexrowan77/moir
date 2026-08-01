@@ -85,6 +85,30 @@ data class TimingReport(
     }
 }
 
+/** Only timing and counters are kept. No screen content is ever stored. */
+fun TimingReport.toHistoryEntry(): com.example.fastfloatingmacro.model.ExecutionHistoryEntry =
+    com.example.fastfloatingmacro.model.ExecutionHistoryEntry(
+        executionId = executionId,
+        macroId = macroId,
+        macroName = macroName,
+        startWallClockMs = startWallClockMs,
+        endWallClockMs = endWallClockMs,
+        stopReason = stopReason.name,
+        requestedDurationMs = requestedDurationMs,
+        actualDurationMs = actualDurationMs,
+        triggerToDispatchMs = triggerToDispatchMs,
+        completedActions = completedActions,
+        failedActions = failedActions,
+        cancelledActions = cancelledActions,
+        lateActions = lateActions,
+        averageIntervalDifferenceMs = averageIntervalDifferenceMs,
+        minimumActualIntervalMs = minimumActualIntervalMs,
+        maximumActualIntervalMs = maximumActualIntervalMs,
+        averageActualIntervalMs = averageActualIntervalMs,
+        medianActualIntervalMs = medianActualIntervalMs,
+        requestedIntervalMs = requestedIntervalMs
+    )
+
 /**
  * Collects the per-action measurements of one execution.
  *

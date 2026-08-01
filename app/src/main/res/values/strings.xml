@@ -294,5 +294,21 @@
     <string name="toast_capture_finished">Capture finished with %1$d targets.</string>
     <string name="name_capture_preview">Capture preview</string>
 
+    <string name="title_timing_report">Timing report</string>
+    <string name="action_timing_report">Timing Report And History</string>
+    <string name="action_run_timing_test">Run Timing Test</string>
+    <string name="action_export_history_json">Export JSON</string>
+    <string name="action_export_history_csv">Export CSV</string>
+    <string name="action_clear_history">Clear History</string>
+    <string name="section_history">Execution history</string>
+    <string name="no_report_yet">No execution measured yet. Run a macro or the timing test.</string>
+    <string name="timing_test_header">Measured result per requested interval:</string>
+    <string name="timing_test_running">Timing test running…</string>
+    <string name="timing_test_macro_name">Timing test at %1$d ms</string>
+    <string name="history_title">%1$s at %2$s (%3$s)</string>
+    <string name="history_detail">requested interval %1$d ms\nactual min %2$s, avg %3$s, median %4$s, max %5$s\naverage difference %6$s\ntrigger to dispatch %7$s\nrequested duration %8$s, actual duration %9$s\ncompleted %10$d, failed %11$d, cancelled %12$d, late %13$d</string>
+    <string name="toast_exported">Exported.</string>
+    <string name="toast_export_failed">Export failed.</string>
+
     <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
 </resources>

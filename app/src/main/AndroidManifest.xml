@@ -49,6 +49,11 @@
             android:exported="false"
             android:parentActivityName=".ui.MacroManagerActivity" />
 
+        <activity
+            android:name=".ui.TimingReportActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
         <service
             android:name=".overlay.FloatingOverlayService"
             android:exported="false"

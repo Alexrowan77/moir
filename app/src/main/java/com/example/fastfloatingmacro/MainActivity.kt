@@ -19,6 +19,7 @@ import com.example.fastfloatingmacro.model.AppSettings
 import com.example.fastfloatingmacro.overlay.FloatingOverlayService
 import com.example.fastfloatingmacro.repository.ConfigRepository
 import com.example.fastfloatingmacro.ui.MacroManagerActivity
+import com.example.fastfloatingmacro.ui.TimingReportActivity
 import com.example.fastfloatingmacro.ui.TriggerManagerActivity
 import com.example.fastfloatingmacro.utility.PermissionUtils
 import kotlinx.coroutines.launch
@@ -54,6 +55,9 @@ class MainActivity : AppCompatActivity() {
         binding.buttonAddTrigger.setOnClickListener { addTrigger() }
         binding.buttonManageTriggers.setOnClickListener {
             startActivity(Intent(this, TriggerManagerActivity::class.java))
+        }
+        binding.buttonTimingReport.setOnClickListener {
+            startActivity(Intent(this, TimingReportActivity::class.java))
         }
         binding.buttonManageMacros.setOnClickListener {
             startActivity(Intent(this, MacroManagerActivity::class.java))

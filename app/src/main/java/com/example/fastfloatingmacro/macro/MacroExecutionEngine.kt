@@ -12,7 +12,9 @@ import com.example.fastfloatingmacro.model.AppSettings
 import com.example.fastfloatingmacro.model.CoordinateMode
 import com.example.fastfloatingmacro.model.FailureBehaviour
 import com.example.fastfloatingmacro.model.MacroAction
+import com.example.fastfloatingmacro.model.LateActionBehaviour
 import com.example.fastfloatingmacro.model.MacroConfig
+import com.example.fastfloatingmacro.model.MacroTimingMode
 import com.example.fastfloatingmacro.model.MacroTriggerMode
 import com.example.fastfloatingmacro.model.ProfileConfig
 import com.example.fastfloatingmacro.model.TriggerBehaviour
@@ -373,6 +375,8 @@ class MacroExecutionEngine(
         publishState(MacroExecutionState.RUNNING, exec)
         exec.statistics.addRequestedDuration(macro.initialDelayMs)
         exec.scheduleStartNanos = TimeUtils.nowNanos()
+        exec.plannedStartNanos = TimeUtils.nowNanos() +
+            TimeUtils.millisToNanos(macro.initialDelayMs)
         timing.scheduleDelay(macro.initialDelayMs) { step(executionId) }
     }
 
@@ -438,24 +442,99 @@ class MacroExecutionEngine(
     }
 
     private fun runAction(exec: Execution, frame: Frame, action: MacroAction) {
-        val plannedStartNanos = TimeUtils.nowNanos() + TimeUtils.millisToNanos(action.delayBeforeMs)
+        val scheduled = exec.macro.timingMode == MacroTimingMode.SCHEDULED_START
+        val plannedStartNanos = if (scheduled) {
+            exec.plannedStartNanos + TimeUtils.millisToNanos(action.delayBeforeMs)
+        } else {
+            TimeUtils.nowNanos() + TimeUtils.millisToNanos(action.delayBeforeMs)
+        }
+        exec.currentPlannedStartNanos = plannedStartNanos
         exec.statistics.addRequestedDuration(action.delayBeforeMs)
         exec.scheduleStartNanos = TimeUtils.nowNanos()
         val executionId = exec.id
-        timing.scheduleDelay(action.delayBeforeMs) { wakeNanos ->
-            val current = execution ?: return@scheduleDelay
-            if (current.id != executionId) return@scheduleDelay
-            if (current.stopRequested) {
-                finish(current.stopReason ?: StopReason.USER_STOP)
-                return@scheduleDelay
+        val onWake: (Long) -> Unit = { wakeNanos ->
+            val current = execution
+            if (current != null && current.id == executionId) {
+                when {
+                    current.stopRequested -> finish(current.stopReason ?: StopReason.USER_STOP)
+                    current.paused -> current.stepPending = true
+                    else -> {
+                        val late = scheduled &&
+                            wakeNanos > plannedStartNanos + LATE_TOLERANCE_NANOS
+                        current.currentActionLate = late
+                        if (late && !handleLateAction(current, frame, action, wakeNanos)) {
+                            // The late policy already advanced or stopped the execution.
+                        } else {
+                            when (action) {
+                                is MacroAction.WaitAction ->
+                                    executeWait(current, frame, action, wakeNanos)
+
+                                else -> executeGestureAction(
+                                    current,
+                                    frame,
+                                    action,
+                                    plannedStartNanos,
+                                    wakeNanos
+                                )
+                            }
+                        }
+                    }
+                }
             }
-            if (current.paused) {
-                current.stepPending = true
-                return@scheduleDelay
+        }
+        if (scheduled) {
+            timing.scheduleAt(plannedStartNanos, onWake)
+        } else {
+            timing.scheduleDelay(action.delayBeforeMs, onWake)
+        }
+    }
+
+    /**
+     * Scheduled start mode only. Returns true when the action should still run, false when the
+     * late policy already skipped it or stopped the macro.
+     */
+    private fun handleLateAction(
+        exec: Execution,
+        frame: Frame,
+        action: MacroAction,
+        wakeNanos: Long
+    ): Boolean {
+        val lateByMs = TimeUtils.nanosToMillis(wakeNanos - exec.currentPlannedStartNanos)
+        return when (exec.macro.lateActionBehaviour) {
+            LateActionBehaviour.WAIT_AND_MARK_LATE -> true
+
+            LateActionBehaviour.SKIP_LATE_ACTION -> {
+                exec.statistics.record(
+                    ActionTimingRecord(
+                        actionNumber = frame.index + 1,
+                        actionType = action::class.simpleName ?: "Action",
+                        plannedStartNanos = exec.currentPlannedStartNanos,
+                        wakeUpNanos = wakeNanos,
+                        dispatchNanos = 0L,
+                        completionNanos = wakeNanos,
+                        requestedDelayMs = action.delayBeforeMs,
+                        requestedIntervalMs = 0L,
+                        outcome = ActionOutcome.SKIPPED,
+                        late = true,
+                        actualDelayMs = lateByMs,
+                        actualIntervalMs = 0.0,
+                        actualCycleMs = 0.0
+                    )
+                )
+                frame.index++
+                advance(exec, intervalAfter(exec, action))
+                false
             }
-            when (action) {
-                is MacroAction.WaitAction -> executeWait(current, frame, action, wakeNanos)
-                else -> executeGestureAction(current, frame, action, plannedStartNanos, wakeNanos)
+
+            LateActionBehaviour.STOP_MACRO -> {
+                finish(StopReason.LATE_ACTION_STOP)
+                false
+            }
+
+            LateActionBehaviour.CONTINUE_AT_NEXT_TIME -> {
+                exec.plannedStartNanos = wakeNanos
+                exec.currentPlannedStartNanos = wakeNanos
+                true
             }
         }
     }
@@ -547,6 +626,10 @@ class MacroExecutionEngine(
     }
 
     private fun advance(exec: Execution, intervalMs: Long) {
+        if (exec.macro.timingMode == MacroTimingMode.SCHEDULED_START) {
+            exec.plannedStartNanos = exec.currentPlannedStartNanos +
+                TimeUtils.millisToNanos(intervalMs)
+        }
         if (exec.paused) {
             exec.advancePending = true
             exec.pendingIntervalMs = intervalMs
@@ -601,7 +684,7 @@ class MacroExecutionEngine(
             requestedDelayMs = exec.pendingIntervalMs,
             requestedIntervalMs = requestedInterval,
             outcome = measurement.outcome,
-            late = false,
+            late = exec.currentActionLate,
             actualDelayMs = actualDelayMs,
             actualIntervalMs = actualIntervalMs,
             actualCycleMs = actualCycleMs
@@ -731,6 +814,9 @@ class MacroExecutionEngine(
         var advancePending = false
         var pendingIntervalMs = 0L
         var scheduleStartNanos = 0L
+        var plannedStartNanos = 0L
+        var currentPlannedStartNanos = 0L
+        var currentActionLate = false
         var lastDispatchNanos = 0L
         var lastCompletionNanos = 0L
         var consecutiveFailures = 0
@@ -740,5 +826,6 @@ class MacroExecutionEngine(
     companion object {
         private const val TAG = "MacroExecutionEngine"
         private const val PROGRESS_INTERVAL_NANOS = 250_000_000L
+        private const val LATE_TOLERANCE_NANOS = 1_000_000L
     }
 }
