@@ -1,0 +1,134 @@
+package com.example.fastfloatingmacro
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.os.Bundle
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import com.example.fastfloatingmacro.accessibility.AccessibilityUtils
+import com.example.fastfloatingmacro.databinding.ActivityMainBinding
+import com.example.fastfloatingmacro.overlay.FloatingOverlayService
+import com.example.fastfloatingmacro.utility.PermissionUtils
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { refreshStatus() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        binding.buttonOverlaySettings.setOnClickListener {
+            openSettings(PermissionUtils.overlaySettingsIntent(this))
+        }
+        binding.buttonAccessibilitySettings.setOnClickListener {
+            openSettings(PermissionUtils.accessibilitySettingsIntent())
+        }
+        binding.buttonNotificationPermission.setOnClickListener { requestNotifications() }
+        binding.buttonStartService.setOnClickListener { startFloatingControls() }
+        binding.buttonStopService.setOnClickListener { stopFloatingControls() }
+        binding.buttonRefreshStatus.setOnClickListener { refreshStatus() }
+        binding.buttonEmergencyStop.setOnClickListener {
+            FloatingOverlayService.requestEmergencyStop(this)
+            toast(getString(R.string.toast_emergency_stop))
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                FloatingOverlayService.running.collect { refreshStatus() }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
+    }
+
+    private fun startFloatingControls() {
+        if (!PermissionUtils.hasOverlayPermission(this)) {
+            toast(getString(R.string.toast_overlay_permission_required))
+            openSettings(PermissionUtils.overlaySettingsIntent(this))
+            return
+        }
+        if (!PermissionUtils.hasNotificationPermission(this)) {
+            requestNotifications()
+        }
+        FloatingOverlayService.start(this)
+        toast(getString(R.string.toast_service_started))
+        refreshStatus()
+    }
+
+    private fun stopFloatingControls() {
+        FloatingOverlayService.stop(this)
+        toast(getString(R.string.toast_service_stopped))
+        refreshStatus()
+    }
+
+    private fun requestNotifications() {
+        if (PermissionUtils.requiresRuntimeNotificationPermission()) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openSettings(PermissionUtils.notificationSettingsIntent(this))
+        }
+    }
+
+    private fun openSettings(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (error: ActivityNotFoundException) {
+            toast(getString(R.string.toast_settings_unavailable))
+        }
+    }
+
+    private fun refreshStatus() {
+        applyStatus(
+            binding.statusOverlay,
+            PermissionUtils.hasOverlayPermission(this),
+            R.string.status_granted,
+            R.string.status_missing
+        )
+        applyStatus(
+            binding.statusAccessibility,
+            AccessibilityUtils.isServiceEnabled(this),
+            R.string.status_enabled,
+            R.string.status_disabled
+        )
+        applyStatus(
+            binding.statusNotification,
+            PermissionUtils.hasNotificationPermission(this),
+            R.string.status_granted,
+            R.string.status_missing
+        )
+        applyStatus(
+            binding.statusService,
+            FloatingOverlayService.isRunning,
+            R.string.status_running,
+            R.string.status_stopped
+        )
+    }
+
+    private fun applyStatus(view: TextView, ok: Boolean, okText: Int, badText: Int) {
+        view.setText(if (ok) okText else badText)
+        view.setTextColor(
+            ContextCompat.getColor(this, if (ok) R.color.status_ok else R.color.status_bad)
+        )
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}

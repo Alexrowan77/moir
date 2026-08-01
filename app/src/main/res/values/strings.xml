@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">Fast Floating Macro Clicker</string>
+    <string name="accessibility_service_label">Fast Floating Macro Clicker</string>
+    <string name="accessibility_service_summary">Dispatches taps, long presses and swipes for your floating triggers</string>
+    <string name="accessibility_service_description">Fast Floating Macro Clicker uses this accessibility service only to dispatch the taps, long presses and swipes that you configure yourself. It does not read window content, and it never records text, passwords or screen contents from other applications.</string>
+
+    <string name="section_permissions">Permission status</string>
+    <string name="section_service">Service status</string>
+    <string name="section_controls">Controls</string>
+
+    <string name="permission_overlay">Draw over other apps</string>
+    <string name="permission_accessibility">Accessibility service</string>
+    <string name="permission_notification">Notifications</string>
+    <string name="status_foreground_service">Floating foreground service</string>
+
+    <string name="status_granted">Granted</string>
+    <string name="status_missing">Not granted</string>
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+
+    <string name="action_open_overlay_settings">Open Overlay Settings</string>
+    <string name="action_open_accessibility_settings">Open Accessibility Settings</string>
+    <string name="action_request_notification_permission">Request Notification Permission</string>
+    <string name="action_start_floating_controls">Start Floating Controls</string>
+    <string name="action_stop_floating_controls">Stop Floating Controls</string>
+    <string name="action_emergency_stop">Emergency Stop All</string>
+    <string name="action_refresh_status">Refresh Status</string>
+
+    <string name="notification_channel_name">Floating automation active</string>
+    <string name="notification_channel_description">Shown while the floating triggers and the macro queue are active</string>
+    <string name="notification_title">Fast Floating Macro Clicker</string>
+    <string name="notification_text_idle">Floating controls active. No macro running.</string>
+    <string name="notification_action_stop_macros">Stop macros</string>
+    <string name="notification_action_stop_service">Stop overlays</string>
+
+    <string name="toast_overlay_permission_required">Grant the draw over other apps permission first.</string>
+    <string name="toast_accessibility_required">Enable the Fast Floating Macro Clicker accessibility service first.</string>
+    <string name="toast_settings_unavailable">This device does not expose that settings screen. Open it manually from Android settings.</string>
+    <string name="toast_service_started">Floating controls started.</string>
+    <string name="toast_service_stopped">Floating controls stopped.</string>
+    <string name="toast_emergency_stop">Emergency stop requested.</string>
+
+    <string name="header_help">Grant the overlay and accessibility permissions, then start the floating controls. Android cannot enable an accessibility service on behalf of an application, so the buttons below open the correct Android settings screen for you.</string>
+</resources>
