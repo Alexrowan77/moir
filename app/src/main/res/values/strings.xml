@@ -32,6 +32,8 @@
     <string name="notification_channel_description">Shown while the floating triggers and the macro queue are active</string>
     <string name="notification_title">Fast Floating Macro Clicker</string>
     <string name="notification_text_idle">Floating controls active. No macro running.</string>
+    <string name="notification_text_running">Running %1$s, action %2$d of %3$d</string>
+    <string name="notification_text_paused">%1$s paused</string>
     <string name="notification_action_stop_macros">Stop macros</string>
     <string name="notification_action_stop_service">Stop overlays</string>
 

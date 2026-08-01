@@ -125,3 +125,40 @@ coordinate, with honest measured latency in the log.
 
 **Expected result** — many independent triggers, each with its own target and its own overlay
 window, editable from both the overlay and the manager list.
+
+---
+
+## Stage 5: macro execution engine
+
+**Delivered**
+
+* `MacroExecutionEngine`: one `HandlerThread` (`THREAD_PRIORITY_URGENT_DISPLAY`) carrying a single
+  ordered command stream, unique execution ids, an execution frame stack, start / pause / resume /
+  stop, runtime and failure limits, and a stop when the accessibility service disappears.
+* `MacroActionExecutor`: dispatches tap, double tap, repeated tap, long press, swipe, multi-point
+  tap and Android global actions, with retry support and per-gesture measurements.
+* `MacroTimingController`: monotonic target times on the macro thread's message queue, plus an
+  optional short active wait for the last fraction of a millisecond when High Precision Timing is on.
+  The active wait exists only while a macro runs, never while idle or paused.
+* `MacroTimingStatistics` / `TimingReport`: planned start, wake-up, dispatch, completion, requested
+  versus actual delay and interval, dispatch-to-dispatch cycle time, measured gestures per second,
+  late / failed / cancelled counts, minimum, maximum, average and median actual interval.
+* The fast trigger path: coordinate triggers are compiled once into small in-memory macros and
+  target coordinates are pre-resolved into a map, so a press does no storage access, no parsing and
+  no activity start; it only posts one message to the macro thread.
+* Emergency stop invalidates the execution id, bumps the executor generation, clears the queue and
+  ends the active spin wait.
+
+**Test**
+
+1. Give a trigger a target, set its behaviour to *Repeated taps at target*, count 200,
+   interval 2 ms, and save.
+2. Open a notepad or drawing app and press the trigger.
+3. `adb logcat -s MacroExecutionEngine` prints the report: requested interval 2 ms next to the
+   measured minimum, maximum, average and median interval and the measured gestures per second.
+   The measured values will be larger than 2 ms, which is the honest result on Android.
+4. Press *Emergency Stop All* in the app or *Stop macros* in the notification during a long run.
+   Tapping stops immediately and the report shows the stop reason.
+
+**Expected result** — a working queue that runs tap, long press, double tap and repeated tap
+sequences at a requested 2 ms interval and reports the real measured timing.

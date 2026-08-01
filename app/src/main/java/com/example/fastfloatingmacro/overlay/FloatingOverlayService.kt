@@ -21,7 +21,10 @@ import androidx.lifecycle.lifecycleScope
 import com.example.fastfloatingmacro.MainActivity
 import com.example.fastfloatingmacro.R
 import com.example.fastfloatingmacro.accessibility.ClickAccessibilityService
-import com.example.fastfloatingmacro.accessibility.GestureCallback
+import com.example.fastfloatingmacro.macro.MacroExecutionEngine
+import com.example.fastfloatingmacro.macro.MacroExecutionState
+import com.example.fastfloatingmacro.macro.MacroExecutionStatus
+import com.example.fastfloatingmacro.macro.StopReason
 import com.example.fastfloatingmacro.model.AppConfig
 import com.example.fastfloatingmacro.model.TargetConfig
 import com.example.fastfloatingmacro.model.TriggerConfig
@@ -46,16 +49,27 @@ class FloatingOverlayService :
 
     private lateinit var repository: ConfigRepository
     private lateinit var overlayManager: OverlayManager
+    private lateinit var engine: MacroExecutionEngine
 
     override fun onCreate() {
         super.onCreate()
         repository = ConfigRepository.get(this)
         overlayManager = OverlayManager(this, repository, this, this)
+        engine = MacroExecutionEngine(this, repository)
+        engineReference = engine
         runningState.value = true
         startForegroundWithNotification(getString(R.string.notification_text_idle))
         lifecycleScope.launch {
             repository.load()
             repository.config.collect { applyConfig(it) }
+        }
+        lifecycleScope.launch {
+            engine.status.collect { status -> onExecutionStatus(status) }
+        }
+        lifecycleScope.launch {
+            engine.reports.collect { report ->
+                Log.i(TAG, "Timing report\n" + report.toReadableText())
+            }
         }
     }
 
@@ -86,6 +100,8 @@ class FloatingOverlayService :
 
     override fun onDestroy() {
         runningState.value = false
+        engine.shutdown()
+        engineReference = null
         overlayManager.removeAll()
         super.onDestroy()
     }
@@ -96,6 +112,7 @@ class FloatingOverlayService :
         val profile = app.activeProfile ?: return
         overlayManager.syncTriggers(profile)
         overlayManager.syncTargets(profile)
+        engine.updateCache(profile, app.settings)
     }
 
     private fun stopSelfSafely() {
@@ -105,9 +122,28 @@ class FloatingOverlayService :
         stopSelf()
     }
 
-    /** Stage 1 to 4 have no execution engine yet. Stage 5 stops the macro queue here. */
     private fun onEmergencyStopRequested() {
         Log.i(TAG, "Emergency stop requested")
+        if (::engine.isInitialized) engine.stopAll(StopReason.EMERGENCY_STOP)
+    }
+
+    private fun onExecutionStatus(status: MacroExecutionStatus) {
+        val text = when {
+            status.state == MacroExecutionState.RUNNING && status.actionCount > 0 -> getString(
+                R.string.notification_text_running,
+                status.macroName,
+                status.actionNumber,
+                status.actionCount
+            )
+
+            status.state == MacroExecutionState.PAUSED -> getString(
+                R.string.notification_text_paused,
+                status.macroName
+            )
+
+            else -> getString(R.string.notification_text_idle)
+        }
+        updateNotification(text)
     }
 
     // ------------------------------------------------------- trigger callbacks
@@ -117,32 +153,17 @@ class FloatingOverlayService :
         trigger: TriggerConfig,
         pressNanos: Long
     ) {
-        val target = trigger.targetId?.let { repository.activeProfile()?.target(it) }
-        if (target == null) {
-            Toast.makeText(
-                this,
-                getString(R.string.toast_trigger_without_target, trigger.triggerNumber),
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-        val dispatcher = ClickAccessibilityService.dispatcher()
-        if (dispatcher == null) {
+        engine.onTriggerPressed(trigger, pressNanos)
+        if (!ClickAccessibilityService.isConnected) {
             Toast.makeText(this, getString(R.string.toast_accessibility_required), Toast.LENGTH_LONG)
                 .show()
             return
         }
-        dispatcher.performTap(
-            x = target.absoluteX,
-            y = target.absoluteY,
-            durationMs = trigger.tapDurationMs,
-            callback = LoggingGestureCallback(trigger.triggerNumber, pressNanos)
-        )
         if (!overlayManager.performanceMode && trigger.vibrateOnPress) vibrate()
     }
 
     override fun onTriggerReleased(view: FloatingTriggerView, trigger: TriggerConfig) {
-        Log.d(TAG, "Trigger ${trigger.triggerNumber} released")
+        engine.onTriggerReleased(trigger)
     }
 
     override fun onTriggerEditTap(view: FloatingTriggerView, trigger: TriggerConfig) {
@@ -291,44 +312,6 @@ class FloatingOverlayService :
             .build()
     }
 
-    /**
-     * Stage 3 dispatches taps directly and reports the measured latency. Stage 5 replaces this
-     * with the macro execution engine, which records the same timings for every action.
-     */
-    private class LoggingGestureCallback(
-        private val triggerNumber: Int,
-        private val pressNanos: Long
-    ) : GestureCallback {
-        override fun onGestureDispatched(gestureId: Long, dispatchNanos: Long) {
-            Log.i(
-                TAG,
-                "Trigger $triggerNumber: trigger to dispatch " +
-                    TimeUtils.formatMillisFromNanos(dispatchNanos - pressNanos)
-            )
-        }
-
-        override fun onGestureCompleted(gestureId: Long, completionNanos: Long) {
-            Log.i(
-                TAG,
-                "Trigger $triggerNumber: gesture completed " +
-                    TimeUtils.formatMillisFromNanos(completionNanos - pressNanos) +
-                    " after the press"
-            )
-        }
-
-        override fun onGestureCancelled(gestureId: Long, cancellationNanos: Long) {
-            Log.w(TAG, "Trigger $triggerNumber: gesture cancelled")
-        }
-
-        override fun onGestureDispatchFailed(gestureId: Long, reason: String) {
-            Log.w(TAG, "Trigger $triggerNumber: gesture not dispatched, $reason")
-        }
-
-        override fun onAccessibilityServiceUnavailable(gestureId: Long) {
-            Log.w(TAG, "Trigger $triggerNumber: accessibility service unavailable")
-        }
-    }
-
     companion object {
         private const val TAG = "FloatingOverlayService"
 
@@ -342,6 +325,14 @@ class FloatingOverlayService :
         const val ACTION_START_SERVICE = "com.example.fastfloatingmacro.action.START_SERVICE"
         const val ACTION_STOP_SERVICE = "com.example.fastfloatingmacro.action.STOP_SERVICE"
         const val ACTION_STOP_MACROS = "com.example.fastfloatingmacro.action.STOP_MACROS"
+
+        /**
+         * Set while the service lives so that activities can reach the running engine without
+         * binding. Cleared in onDestroy.
+         */
+        @Volatile
+        var engineReference: MacroExecutionEngine? = null
+            private set
 
         private val runningState = MutableStateFlow(false)
         val running: StateFlow<Boolean> = runningState
